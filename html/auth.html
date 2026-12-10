@@ -1,0 +1,182 @@
+<!-- Authentication templates. Fragments are looked up by id (see js/core/templates.js). -->
+
+<!-- Outer shell shared by sign in and register.
+     Placeholders: {{AUTH_CONTENT}} {{LOGIN_ACTIVE}} {{REGISTER_ACTIVE}} -->
+<template id="authShellTemplate">
+  <div class="auth-shell">
+    <nav class="auth-top-nav" aria-label="Authentication">
+      <a href="#home" class="auth-nav-link" data-auth="home"><i class="bi bi-house me-1"></i>Home</a>
+      <a href="#login" class="auth-nav-link {{LOGIN_ACTIVE}}" data-auth="login">Sign in</a>
+      <a href="#register" class="auth-nav-link auth-nav-primary {{REGISTER_ACTIVE}}" data-auth="register">Create account</a>
+    </nav>
+    <aside class="auth-aside">
+      <div>
+        <a href="#home" class="brand brand-lockup" data-auth="home" aria-label="WUfix home — Wallaga University">
+          <img class="uni-logo" src="assets/img/wallaga-university-logo-128.png" width="54" height="54" alt="" decoding="async" />
+          <span class="brand-text"><b class="brand-word">WU<span>fix</span></b></span>
+        </a>
+        <div class="mt-5">
+          <span class="badge rounded-pill bg-light text-primary mb-3">WALLAGA UNIVERSITY</span>
+          <h1>Better campus services start with a better way to report.</h1>
+          <p class="mt-4 text-white-50 fs-5">
+            A centralized platform for reporting, assigning, and tracking campus maintenance requests.
+          </p>
+        </div>
+      </div>
+      <div class="small text-white-50">WUfix · Campus Maintenance and Service Request Management System</div>
+    </aside>
+    <main class="auth-main">
+      <div class="auth-card">{{AUTH_CONTENT}}</div>
+    </main>
+  </div>
+</template>
+
+<!-- Sign in: Gmail + password only. The demo-accounts panel (#demoAccounts) is filled by js/features/public/login.js
+     while SHOW_DEMO_CREDENTIALS is true; remove it for production. -->
+<template id="loginFormTemplate">
+  <div class="auth-card-heading">
+    <a href="#home" class="brand brand-lockup" data-auth="home" aria-label="WUfix home — Wallaga University">
+      <img class="uni-logo" src="assets/img/wallaga-university-logo-128.png" width="42" height="42" alt="" decoding="async" />
+      <span class="brand-text"><b class="brand-word">WU<span>fix</span></b></span>
+    </a>
+    <h2 class="fw-bold">Welcome back</h2>
+    <p class="muted mb-0">Sign in with the Gmail and password of your WUfix account.</p>
+  </div>
+
+  <div id="loginAlert" class="alert login-alert d-flex gap-2 align-items-start" role="alert" aria-live="assertive" hidden>
+    <i class="bi mt-1" id="loginAlertIcon" aria-hidden="true"></i>
+    <div id="loginAlertText"></div>
+  </div>
+
+  <form id="loginForm" class="vstack gap-3" novalidate>
+    <div>
+      <label class="form-label" for="loginEmail">Gmail</label>
+      <input class="form-control" id="loginEmail" type="email" name="email" required inputmode="email"
+             autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com" />
+    </div>
+    <div>
+      <label class="form-label" for="loginPassword">Password</label>
+      <div class="input-group password-group">
+        <input class="form-control" id="loginPassword" type="password" name="password" required maxlength="15"
+               autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Your password" />
+        <button type="button" class="btn btn-outline-secondary" data-toggle-password="#loginPassword" aria-label="Show password" aria-pressed="false">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg w-100" id="loginSubmit" type="submit">
+      <span class="btn-label">Sign in</span><i class="bi bi-arrow-right ms-1 btn-arrow"></i>
+    </button>
+    <div class="small muted text-center">Forgot your password? Please contact the administrator.</div>
+  </form>
+
+  <section id="demoAccounts" class="demo-accounts mt-4" hidden aria-labelledby="demoAccountsTitle"></section>
+
+  <div class="text-center mt-4 small">
+    Need an account? <a href="#register" data-auth="register">Register here</a>
+  </div>
+</template>
+
+<!-- Registration. Student ID: WU + 7 digits. Password: 10–15 characters. -->
+<template id="registerFormTemplate">
+  <div class="auth-card-heading">
+    <a href="#home" class="brand brand-lockup" data-auth="home" aria-label="WUfix home — Wallaga University">
+      <img class="uni-logo" src="assets/img/wallaga-university-logo-128.png" width="42" height="42" alt="" decoding="async" />
+      <span class="brand-text"><b class="brand-word">WU<span>fix</span></b></span>
+    </a>
+    <h2 class="fw-bold">Create an account</h2>
+    <p class="muted mb-0">Register using your personal Gmail. Your account requires administrator approval.</p>
+  </div>
+  <form id="registerForm" class="vstack gap-3" novalidate>
+    <div>
+      <label class="form-label" for="registerRole">Account type *</label>
+      <select class="form-select" name="role" id="registerRole" required>
+        <option value="Student">Student</option>
+        <option value="Staff">Staff</option>
+      </select>
+    </div>
+
+    <div class="row g-2">
+      <div class="col-md-4">
+        <label class="form-label" for="firstName">First name *</label>
+        <input class="form-control" id="firstName" name="first_name" autocomplete="given-name" required />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="middleName">Middle name *</label>
+        <input class="form-control" id="middleName" name="middle_name" required />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="lastName">Last name *</label>
+        <input class="form-control" id="lastName" name="last_name" autocomplete="family-name" required />
+      </div>
+    </div>
+
+    <div>
+      <label class="form-label" for="registerEmail">Personal Gmail *</label>
+      <input class="form-control" id="registerEmail" type="email" name="email" required
+             pattern="^[^\s@]+@gmail\.com$" placeholder="you@gmail.com" autocomplete="email" />
+      <div class="invalid-feedback">Use a personal Gmail address ending in @gmail.com.</div>
+    </div>
+
+    <div id="studentFields" class="vstack gap-2">
+      <div>
+        <label class="form-label" for="studentId">Student ID *</label>
+        <input class="form-control" id="studentId" name="student_id" required
+               pattern="WU[0-9]{7}" maxlength="9" placeholder="WU1234567"
+               autocapitalize="characters" autocomplete="off" aria-describedby="studentIdHelp" />
+        <div class="form-text" id="studentIdHelp">“WU” followed by 7 digits, for example WU1234567.</div>
+        <div class="invalid-feedback">The ID must be “WU” followed by exactly 7 digits.</div>
+      </div>
+      <div>
+        <label class="form-label" for="department">Department *</label>
+        <input class="form-control" id="department" name="department" required />
+      </div>
+      <div>
+        <label class="form-label" for="yearOfStudy">Year of study *</label>
+        <select class="form-select" id="yearOfStudy" name="year_of_study" required>
+          <option value="">Select year</option>
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+          <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label class="form-label" for="registerPassword">Password *</label>
+      <div class="input-group password-group">
+        <input class="form-control" id="registerPassword" type="password" name="password"
+               required minlength="10" maxlength="15" autocomplete="new-password" aria-describedby="passwordStrengthText" spellcheck="false" />
+        <button type="button" class="btn btn-outline-secondary" data-toggle-password="#registerPassword" aria-label="Show password" aria-pressed="false">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+      <div class="password-meter mt-2">
+        <div class="progress" style="height: 6px"><div class="progress-bar" id="passwordStrengthBar"></div></div>
+        <small id="passwordStrengthText" class="muted">Use 10–15 characters with upper/lowercase, a number and a symbol.</small>
+      </div>
+      <ul class="password-rules list-unstyled mt-2 mb-0" id="passwordRules" aria-label="Password requirements">
+        <li data-rule="length"><i class="bi bi-circle"></i>10–15 characters</li>
+        <li data-rule="mixedCase"><i class="bi bi-circle"></i>Upper &amp; lowercase</li>
+        <li data-rule="number"><i class="bi bi-circle"></i>A number</li>
+        <li data-rule="symbol"><i class="bi bi-circle"></i>A symbol</li>
+      </ul>
+    </div>
+
+    <div>
+      <label class="form-label" for="confirmPassword">Confirm password *</label>
+      <div class="input-group password-group has-validation">
+        <input class="form-control" id="confirmPassword" type="password" name="confirm_password"
+               required maxlength="15" autocomplete="new-password" spellcheck="false" />
+        <button type="button" class="btn btn-outline-secondary" data-toggle-password="#confirmPassword" aria-label="Show password" aria-pressed="false">
+          <i class="bi bi-eye"></i>
+        </button>
+        <div class="invalid-feedback">The passwords do not match.</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-lg" id="registerSubmit" type="submit" disabled>Submit registration</button>
+  </form>
+  <div class="text-center mt-4 small">
+    Already registered? <a href="#login" data-auth="login">Sign in</a>
+  </div>
+</template>

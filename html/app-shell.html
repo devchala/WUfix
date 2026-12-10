@@ -1,0 +1,53 @@
+<!-- Authenticated workspace layout. Placeholders: {{AVATAR}} {{FULL_NAME}} {{ROLE}} {{NAVIGATION}} -->
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a href="#dashboard" class="brand brand-lockup" data-home aria-label="WUfix dashboard — Wallaga University">
+      <img class="uni-logo" src="assets/img/wallaga-university-logo-128.png" width="38" height="38" alt="" decoding="async" />
+      <span class="brand-text"><b class="brand-word">WU<span>fix</span></b><small class="brand-caption">Wallaga University</small></span>
+    </a>
+    <div class="px-2 mb-3">
+      <div class="d-flex align-items-center gap-2">
+        {{AVATAR}}
+        <div class="overflow-hidden">
+          <div class="text-white fw-bold small text-truncate">{{FULL_NAME}}</div>
+          <div class="small text-white-50">{{ROLE}}</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav" aria-label="Main navigation">{{NAVIGATION}}</nav>
+    <div class="sidebar-footer">
+      <a href="#logout" class="side-link signout-link" data-action="logout">
+        <i class="bi bi-box-arrow-left"></i><span>Sign out</span>
+      </a>
+      <div class="small text-white-50 px-2 mt-2">Demo frontend · PHP API-ready</div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-light mobile-menu" id="menuToggle" aria-label="Open navigation">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <div>
+          <div class="fw-bold">Workspace</div>
+          <div class="small muted">{{ROLE}} portal</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-light position-relative" id="notifBell" data-page="notifications" aria-label="Notifications">
+          <i class="bi bi-bell"></i>
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notifCount" hidden>0</span>
+        </button>
+        <button class="btn btn-light d-flex align-items-center gap-2" data-page="profile">
+          {{AVATAR}}<span class="d-none d-md-inline small fw-semibold">{{FULL_NAME}}</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="page-content" id="pageContent">
+      <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+    </section>
+
+  </main>
+</div>
