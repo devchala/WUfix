@@ -1,0 +1,194 @@
+import { Router } from "express";
+import { ACCOUNT_STATUSES, LIMITS, REPORTER_ROLES, ROLES } from "../config/constants.js";
+import { requireUser } from "../middleware/auth.js";
+import { registerLimiter } from "../middleware/rateLimits.js";
+import { profilePhoto } from "../middleware/upload.js";
+import { User } from "../models/index.js";
+import { removeStored, saveImage } from "../services/files.js";
+import { hashPassword } from "../services/passwords.js";
+import { notifyRole } from "../services/notify.js";
+import { endSessionsOf } from "../services/sessions.js";
+import { fail } from "../utils/ApiError.js";
+import { idParam, nextSeq } from "../utils/ids.js";
+import { sendStoredImage } from "../utils/sendStored.js";
+import {
+  PASSWORD_MESSAGE, isGmail, isStrongPassword, isValidPersonName, isValidStudentId,
+  normalizeEmail, normalizeName, normalizeStudentId, text,
+} from "../utils/validators.js";
+
+const router = Router();
+
+/** Maps a duplicate-key error from MongoDB to the friendly messages the UI knows. */
+function rethrowDuplicate(error) {
+  if (error?.code !== 11000) throw error;
+  if (error.keyPattern?.student_id) fail("An account with this student ID already exists.", 409, "student_id_taken");
+  fail("An account with this Gmail address already exists.", 409, "email_taken");
+}
+
+/** POST /api/users/register — public self-registration (Student or Staff); the account stays Pending. */
+router.post("/register", registerLimiter(), async (req, res) => {
+  const data = req.body ?? {};
+  const role = typeof data.role === "string" ? data.role : "";
+  if (!REPORTER_ROLES.includes(role)) fail("Choose Student or Staff as the account type.", 422);
+
+  const first = normalizeName(text(data.first_name, 100)), middle = normalizeName(text(data.middle_name, 100)), last = normalizeName(text(data.last_name, 100));
+  if (![first, middle, last].every(isValidPersonName)) fail("Enter your first, middle and last name using letters only.", 422);
+
+  const email = normalizeEmail(text(data.email, 200));
+  if (!isGmail(email)) fail("Use a personal Gmail address ending in @gmail.com.", 422);
+  if (!isStrongPassword(data.password)) fail(PASSWORD_MESSAGE, 422);
+
+  const existing = await User.findOne({ email }).select("account_status");
+  if (existing) {
+    const hint = existing.account_status === "Pending" ? "It is already waiting for administrator review."
+      : existing.account_status === "Rejected" ? "That registration was not approved; please contact the administrator."
+      : "Please sign in instead.";
+    fail(`An account with this Gmail address already exists. ${hint}`, 409, "email_taken");
+  }
+
+  const isStudent = role === "Student";
+  let student = {};
+  if (isStudent) {
+    const studentId = normalizeStudentId(data.student_id);
+    if (!isValidStudentId(studentId)) fail("The student ID must be WU followed by exactly 7 digits.", 422);
+    if (await User.exists({ student_id: studentId })) fail("An account with this student ID already exists.", 409, "student_id_taken");
+    const department = text(data.department, 100);
+    if (!department) fail("Department is required.", 422);
+    if (!/^[1-6]$/.test(String(data.year_of_study))) fail("Choose your year of study.", 422);
+    student = { student_id: studentId, department, year_of_study: Number(data.year_of_study) };
+  }
+
+  let user;
+  try {
+    user = await User.create({
+      user_id: await nextSeq("user"),
+      first_name: first, middle_name: middle, last_name: last, full_name: [first, middle, last].join(" "),
+      email, role, account_status: "Pending", password_hash: await hashPassword(data.password), ...student,
+    });
+  } catch (error) {
+    rethrowDuplicate(error);
+  }
+
+  await notifyRole("Administrator", { type: "registration_pending", message: `New registration: ${user.full_name} (${role}) is waiting for review.` });
+  res.status(201).json(user.toPublic());
+});
+
+/**
+ * GET /api/users — administrator only.
+ *   ?status=&role=                 → [user]
+ *   ?status=Pending&count=1        → { count }
+ *   ?role=Technician&status=Approved&fields=basic → [{ user_id, full_name, email }]
+ */
+router.get("/", requireUser("Administrator"), async (req, res) => {
+  const { status, role, count, fields } = req.query;
+  const filter = {};
+  if (status !== undefined) {
+    if (typeof status !== "string" || !ACCOUNT_STATUSES.includes(status)) fail("Unknown account status.", 422);
+    filter.account_status = status;
+  }
+  if (role !== undefined) {
+    if (typeof role !== "string" || !ROLES.includes(role)) fail("Unknown role.", 422);
+    filter.role = role;
+  }
+  if (count !== undefined) return res.json({ count: await User.countDocuments(filter) });
+
+  const users = await User.find(filter).sort({ user_id: 1 });
+  if (fields === "basic") return res.json(users.map((u) => ({ user_id: u.user_id, full_name: u.full_name, email: u.email })));
+  res.json(users.map((u) => u.toPublic()));
+});
+
+/** PUT /api/users/:id/review  { decision: "approve" | "reject", reason? } */
+router.put("/:id/review", requireUser("Administrator"), async (req, res) => {
+  const admin = req.user;
+  const id = idParam(req.params.id, "This registration no longer exists.");
+  const decision = req.body?.decision;
+  if (decision !== "approve" && decision !== "reject") fail("Unknown decision.", 422);
+
+  const set = { reviewed_by: admin.user_id, reviewed_at: new Date() };
+  if (decision === "approve") {
+    set.account_status = "Approved";
+  } else {
+    const reason = text(req.body?.reason, 250);
+    if (!reason) fail("Please provide a rejection reason.", 422);
+    set.account_status = "Rejected";
+    set.rejection_reason = reason;
+  }
+  // Atomic: only a Pending account can be reviewed, and only once (even if two administrators click at the same time).
+  const user = await User.findOneAndUpdate({ user_id: id, account_status: "Pending" }, { $set: set }, { new: true });
+  if (!user) {
+    const exists = await User.exists({ user_id: id });
+    if (exists) fail("This registration has already been reviewed.", 409, "already_reviewed");
+    fail("This registration no longer exists.", 404, "not_found");
+  }
+  res.json(user.toPublic());
+});
+
+/** POST /api/users/technicians  { full_name, email, password } — only administrators create technicians. */
+router.post("/technicians", requireUser("Administrator"), async (req, res) => {
+  const name = normalizeName(text(req.body?.full_name, 100));
+  if (!isValidPersonName(name)) fail("Enter the technician's full name using letters only.", 422);
+  const email = normalizeEmail(text(req.body?.email, 200));
+  if (!isGmail(email)) fail("Use a Gmail address ending in @gmail.com.", 422);
+  if (await User.exists({ email })) fail("An account with this Gmail address already exists.", 409, "email_taken");
+  if (!isStrongPassword(req.body?.password)) fail(PASSWORD_MESSAGE, 422);
+
+  let user;
+  try {
+    user = await User.create({
+      user_id: await nextSeq("user"), full_name: name, email, role: "Technician", account_status: "Approved",
+      password_hash: await hashPassword(req.body.password), created_by: req.user.user_id,
+    });
+  } catch (error) {
+    rethrowDuplicate(error);
+  }
+  res.status(201).json(user.toPublic());
+});
+
+/** POST /api/users/photo — own profile picture (multipart field "photo"). */
+router.post("/photo", requireUser(), profilePhoto, async (req, res) => {
+  if (!req.file) fail("Choose a JPG, PNG or WEBP image.", 422, "bad_file");
+  const saved = await saveImage(req.file, { label: "Profile photo", maxBytes: LIMITS.maxProfilePhotoBytes });
+  const previous = req.user.profile_photo?.file;
+  req.user.profile_photo = { file: saved.file, type: saved.type, size: saved.size, updated_at: new Date() };
+  await req.user.save();
+  await removeStored(previous);
+  res.json(req.user.toPublic());
+});
+
+/** GET /api/users/:id/photo — the owner or an administrator. */
+router.get("/:id/photo", requireUser(), async (req, res) => {
+  const id = idParam(req.params.id, "Photo not found.");
+  if (req.user.user_id !== id && req.user.role !== "Administrator") fail("Photo not found.", 404, "not_found");
+  const user = await User.findOne({ user_id: id }).select("profile_photo");
+  if (!user?.profile_photo?.file) fail("Photo not found.", 404, "not_found");
+  await sendStoredImage(res, user.profile_photo.file, user.profile_photo.type);
+});
+
+/** PUT /api/users/:id/password  { password } — administrator resets a TECHNICIAN's password. */
+router.put("/:id/password", requireUser("Administrator"), async (req, res) => {
+  const id = idParam(req.params.id, "Technician not found.");
+  const user = await User.findOne({ user_id: id });
+  if (!user || user.role !== "Technician") fail("Technician not found.", 404, "not_found");
+  if (!isStrongPassword(req.body?.password)) fail(PASSWORD_MESSAGE, 422);
+  user.password_hash = await hashPassword(req.body.password);
+  await user.save();
+  await endSessionsOf(user.user_id); // the old password may be compromised: sign them out everywhere
+  res.json(user.toPublic());
+});
+
+/** PUT /api/users/:id/status  { account_status: "Approved" | "Suspended" } */
+router.put("/:id/status", requireUser("Administrator"), async (req, res) => {
+  const id = idParam(req.params.id, "User not found.");
+  const user = await User.findOne({ user_id: id });
+  if (!user) fail("User not found.", 404, "not_found");
+  if (user.user_id === req.user.user_id || user.role === "Administrator") fail("Administrator accounts cannot be suspended.", 403, "forbidden");
+  const status = req.body?.account_status;
+  const allowed = ["Approved", "Suspended"];
+  if (!allowed.includes(status) || !allowed.includes(user.account_status)) fail("Only approved or suspended accounts can be changed here.", 409, "bad_state");
+  user.account_status = status;
+  await user.save();
+  if (status === "Suspended") await endSessionsOf(user.user_id); // suspension takes effect immediately
+  res.json(user.toPublic());
+});
+
+export default router;

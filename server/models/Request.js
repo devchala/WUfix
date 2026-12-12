@@ -1,0 +1,34 @@
+import mongoose from "mongoose";
+import { PRIORITIES, REQUEST_STATUSES } from "../config/constants.js";
+
+const fileSchema = new mongoose.Schema({ file: String, name: String, type: { type: String }, size: Number }, { _id: false });
+const historySchema = new mongoose.Schema(
+  { status: String, note: String, actor: String, at: { type: Date, default: Date.now } },
+  { _id: false },
+);
+
+const requestSchema = new mongoose.Schema(
+  {
+    request_id: { type: Number, required: true, unique: true },
+    request_reference: { type: String, required: true, unique: true },
+    reporter_id: { type: Number, required: true, index: true },
+    reporter: { type: String, required: true },
+    category: { type: String, required: true },
+    location: { type: String, required: true },
+    latitude: { type: Number, default: null },
+    longitude: { type: Number, default: null },
+    description: { type: String, required: true },
+    priority: { type: String, enum: PRIORITIES, required: true },
+    status: { type: String, enum: REQUEST_STATUSES, default: "Submitted", index: true },
+    technician_id: { type: Number, default: null, index: true },
+    technician: { type: String, default: null },
+    images: { type: [fileSchema], default: [] },
+    resolution_notes: String,
+    resolution_proof: { type: fileSchema, default: undefined },
+    history: { type: [historySchema], default: [] },
+  },
+  { timestamps: { createdAt: "created_at", updatedAt: "updated_at" }, versionKey: false },
+);
+requestSchema.index({ updated_at: -1 });
+
+export const Request = mongoose.model("Request", requestSchema);
