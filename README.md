@@ -1,37 +1,44 @@
 # WUfix — Campus Maintenance and Service Request Management System
 
-Frontend prototype for Wallaga University: vanilla HTML, CSS and ES-module JavaScript with Bootstrap 5.3
-and Bootstrap Icons (served locally from `vendor/`). Data is mocked in memory and the API layer is ready for PHP endpoints.
+Wallaga University maintenance request system. **Frontend:** vanilla HTML, CSS and ES-module JavaScript with Bootstrap 5.3
+(served locally). **Backend:** Node.js + Express with **MongoDB** (Mongoose). One Node process serves both the website and the REST API.
 
-## Run it
-The app loads HTML templates with `fetch`, so it must be served over HTTP (opening `index.html` directly will not work).
+## Quick start
+Requirements: **Node.js 20.11+** and **MongoDB 6+** (local, or a free MongoDB Atlas cluster). Full database steps: **[docs/mongodb-setup.md](docs/mongodb-setup.md)**.
 
 ```bash
-python -m http.server 8080      # then open http://localhost:8080
+npm install
+cp .env.example .env          # Windows: copy .env.example .env   — then edit MONGODB_URI / SESSION_SECRET
+npm run seed                  # demo accounts + sample requests (development only)
+npm start                     # → http://localhost:3000
 ```
-or use the VS Code "Live Server" extension / the included Chrome launch configuration (`.vscode/launch.json`).
+For a real installation create your own administrator instead of seeding: `npm run create-admin`.
+Other commands: `npm run dev` (restart on change), `npm test` (33 automated tests; needs a local MongoDB), `npm run seed -- --reset` (erase and re-seed).
 
 ## Works offline
-Bootstrap 5.3.3, Bootstrap Icons 1.11.3 and the DM Sans / Manrope fonts are served from the local `vendor/` folder, so the app needs no internet connection to load (only your own web server). See `vendor/README.md` for versions and licenses.
+Bootstrap 5.3.3, Bootstrap Icons 1.11.3 and the DM Sans / Manrope fonts are served from `public/vendor/`, so the browser needs no internet. See `public/vendor/README.md`.
 
 ## Branding: Wallaga University logo
-The university emblem appears together with the **WUfix** wordmark (a "brand lockup") on the Hero page menu, the Hero badge, the Hero footer, the sign-in and
+The university emblem appears with the **WUfix** wordmark (a "brand lockup") on the Hero page menu, badge and footer, the sign-in and
 registration screens, the signed-in sidebar, the loading screen, the browser tab (favicon) and the phone home-screen icon.
+On the **Hero page only** the emblem is also a large, very faint watermark behind the hero section (`.lp-hero::before` in `public/css/landing.css`;
+change `opacity` there to make it stronger or weaker).
 
-| File (in `assets/img/`) | Used for |
+| File (in `public/assets/img/`) | Used for |
 |---|---|
-| `wallaga-university-logo-128.png` | everywhere in the interface (transparent circular cut-out, works on light and dark backgrounds) |
-| `wallaga-university-logo.png` | full-size master (222 px) for documents or larger placements |
+| `wallaga-university-logo-128.png` | everywhere in the interface (transparent circular cut-out) |
+| `wallaga-university-logo.png` | full-size master (222 px) |
+| `hero-logo-watermark.webp` | the Hero page watermark (the master enlarged and softened) |
 | `favicon-32.png`, `favicon-64.png`, `apple-touch-icon.png` | browser tab and home-screen icons |
 
-To change the logo, replace these files (keep the names). The lockup styles are in `css/base.css` (`.brand-lockup`); each place sets its own size with `--logo-size`.
-The source logo is small (225 px), so avoid showing it larger than about 110 px; use a vector (SVG) or a larger original if you need big placements.
+To change the logo, replace these files (keep the names). The master is only 222 px, so the enlarged watermark is soft; with a vector (SVG) or a
+larger original (1000 px+) the watermark would be perfectly crisp — replace `hero-logo-watermark.webp` with it.
 
 ## Hero page: menu highlight and footer
-* **Menu highlight:** while scrolling the Hero page, the top menu highlights the section being read (*How it works*, *Requirements*, *Who it's for*, *FAQ*). Logic: `js/features/public/landing-nav.js`.
-  Nothing is highlighted on the hero itself or once the footer is reached. To add a menu item, add a link with `data-scroll="<section id>"` in `html/landing.html`; the highlight picks it up automatically.
+* **Menu highlight:** while scrolling the Hero page, the top menu highlights the section being read (*How it works*, *Requirements*, *Who it's for*, *FAQ*). Logic: `public/js/features/public/landing-nav.js`.
+  Nothing is highlighted on the hero itself or once the footer is reached. To add a menu item, add a link with `data-scroll="<section id>"` in `public/html/landing.html`; the highlight picks it up automatically.
 * **Footer:** the only footer in WUfix is on the Hero page. The sign-in/register screens and every dashboard and workspace page of every role have none.
-  The footer HTML is at the bottom of **`html/landing.html`** (the `<footer class="lp-footer">` block, with a comment saying where to edit); its styles are in `css/landing.css`.
+  The footer HTML is at the bottom of **`public/html/landing.html`** (the `<footer class="lp-footer">` block, with a comment saying where to edit); its styles are in `public/css/landing.css`.
 
 | Footer item | Value | Where it comes from |
 |---|---|---|
@@ -43,7 +50,7 @@ The source logo is small (225 px), so avoid showing it larger than about 110 px;
 | Address | P.O. Box 395, Nekemte, Oromia Region, Ethiopia | public university registries |
 
 ## Demo sign-in (Gmail + password)
-Every role signs in with a Gmail and a password. The demo accounts are listed under the sign-in form (click one to fill the form):
+`npm run seed` creates these accounts (they are also listed under the sign-in form; click one to fill it):
 
 | Role | Gmail | Password |
 |---|---|---|
@@ -54,8 +61,8 @@ Every role signs in with a Gmail and a password. The demo accounts are listed un
 | Management | hana@gmail.com | `Manager@2026` |
 | *Pending student (to try approval)* | dawit@gmail.com | `Dawit@2026#` |
 
-Demo data lives in memory: **reloading the page resets it** (registrations, new technicians, requests). Navigate inside the app instead of refreshing.
-Remove the demo list for production: `SHOW_DEMO_CREDENTIALS = false` in `js/config/constants.js`.
+Everything is stored in MongoDB, so data survives page reloads and server restarts.
+**Before going live:** do not seed; run `npm run create-admin`; set `SHOW_DEMO_CREDENTIALS = false` in `public/js/config/constants.js`.
 
 ## Screens
 | Signed out | Signed in |
@@ -82,46 +89,45 @@ Remove the demo list for production: `SHOW_DEMO_CREDENTIALS = false` in `js/conf
 
 ## Project structure
 ```
-index.html            entry page (loads css/*, js/main.js)
-html/                 HTML templates fetched at runtime
-  landing.html          hero / information page (menu, sections and the only footer)
-  auth.html             sign-in + registration templates
-  app-shell.html        signed-in layout (sidebar, top bar; no footer)
-css/
-  base.css              design tokens, typography
-  layout.css            sidebar, top bar, page layout
-  components.css        cards, tables, badges, forms, timeline, drafts…
-  auth.css              sign-in / register screens
-  landing.css           hero page, its menu highlight and footer
-js/
-  main.js               entry point
-  core/                 router, events, actions, templates, shell, session state
-  config/               constants and per-role navigation menus
-  services/             api.js (the only door to the server), mock-db.js (fake PHP server), auth.js
-  data/                 demo data + demo accounts (delete for production)
-  utils/                dom helpers, toast/modal, validators
-  components/           small HTML builders (avatar, badges, tables)
-  views/                one file per workspace page (return HTML)
-  features/             behavior grouped by feature (public, requests, admin, …)
-    public/landing-nav.js   Hero page menu highlight
-assets/img/             Wallaga University logo, favicons
-vendor/                 Bootstrap, Bootstrap Icons and fonts (served locally)
-samples/                sample student-directory CSV
-docs/php-integration.md endpoint contract, JSON shapes, notification rules, suggested SQL
+server/                       Node.js backend (ES modules)
+  server.js                     start-up: connect to MongoDB, listen, graceful shutdown
+  app.js                        Express app: security headers, sessions, routes, static website
+  config/                       env.js (.env), db.js (MongoDB), constants.js (roles, limits)
+  models/                       Mongoose models: User, Request, Notification, Feedback, Draft, DirectoryEntry, Reference, Counter
+  routes/                       auth, users, requests, feedback, notifications, drafts, directory, reference
+  middleware/                   auth (session → user, role guard), csrf, upload, rate limits, error handler
+  services/                     files (photo validation + storage), notify (notification rules), passwords, sessions, requestShape
+  utils/                        ApiError, ids (auto-increment), validators
+  scripts/                      seed.js (demo data), create-admin.js
+  seed/                         demo data and placeholder-photo generator
+public/                       the website (the ONLY folder the server shows to browsers)
+  index.html, html/             entry page and HTML templates fetched at runtime
+  css/, js/, assets/, vendor/   styles, ES-module code, logo/favicons, Bootstrap + fonts
+    js/services/api.js            the only door from the pages to the server
+storage/uploads/              uploaded photos (created automatically, never public, git-ignored)
+test/                         automated tests (API rules + the real api.js against the real server)
+docs/                         api-reference.md, mongodb-setup.md
+samples/                      sample student-directory CSV
+.env.example                  settings template (copy to .env)
 ```
-Rule of thumb: **views** build HTML, **features** attach behavior, **core** connects them.
-To add a button action, add a key to `js/core/actions.js`; to add a page, add a view, register it in
-`views/index.js` and add it to `config/role-menus.js`.
+Frontend rule of thumb: **views** build HTML, **features** attach behavior, **core** connects them. To add a button action, add a key to
+`public/js/core/actions.js`; to add a page, add a view, register it in `views/index.js` and add it to `config/role-menus.js`.
 
-## Business rules
-- **Student ID:** `WU` followed by exactly 7 digits (e.g. `WU1234567`); lowercase input is upper-cased. The same rule applies to the directory CSV import. Pattern lives in `js/utils/validators.js`.
-- **Password:** 10–15 characters with upper and lowercase letters, a number and a symbol (`maxlength` is also enforced on the inputs).
+## Business rules (enforced on the server; the browser repeats them only for convenience)
+- **Student ID:** `WU` followed by exactly 7 digits (e.g. `WU1234567`); lowercase input is upper-cased. Same rule for the directory CSV import.
+- **Password:** 10–15 characters with upper and lowercase letters, a number and a symbol. Stored only as a bcrypt hash.
 - **Gmail:** registration requires a personal `@gmail.com` address and administrator approval. Technician accounts also use Gmail.
-- **Photos:** JPG, PNG or WEBP only (SVG is refused because it can carry scripts), 5 MB each, up to 5 per request.
-- **Drafts:** when a Student/Staff member leaves the request form with unsaved details (Cancel, sidebar link, sign out, browser back) WUfix asks *Save as draft / Don't save / Keep editing*. One draft is kept per user; it is restored on **Submit Request** and listed on **My Requests**. Photos are not stored in drafts.
+- **Photos:** JPG, PNG or WEBP only, checked by file content (SVG/GIF/fake extensions are refused), 5 MB each, up to 5 per request; profile picture 3 MB.
+- **Drafts:** one unsent request per Student/Staff member (without photos), restored on **Submit Request** and listed on **My Requests**.
+- **Visibility:** reporters see only their requests, technicians only assigned ones, Management sees all requests but never photos, administrators see everything.
 
-## Connecting the PHP backend
-Set `USE_MOCK_DATA = false` in `js/services/api.js`. The complete endpoint list, request/response shapes, permission rules,
-upload rules and notification rules are in **[docs/php-integration.md](docs/php-integration.md)**. Highlights: identity comes from the PHP session,
-never from the browser; files go by `POST multipart`; notifications are created on the server; the server must authenticate,
-authorize, validate and scan every request and upload (the frontend checks are only for usability).
+## Security summary
+HttpOnly + SameSite session cookie (sessions stored in MongoDB; suspending an account or resetting its password signs the person out at once) ·
+bcrypt password hashes · CSRF protection (custom header + Origin check) · Helmet security headers with a strict Content-Security-Policy ·
+login/registration rate limiting · NoSQL-injection protection (strict input typing + Mongoose `sanitizeFilter`) · uploads kept outside `public/`
+and served only to people allowed to see the request · no personal data or internal file names in API answers.
+For production put the app behind HTTPS (nginx, Caddy, a hosting platform) and set `NODE_ENV=production`, a long `SESSION_SECRET` and `TRUST_PROXY=1`.
+
+## Documentation
+* **[docs/api-reference.md](docs/api-reference.md)** — every endpoint, JSON shape, permission, upload and notification rule.
+* **[docs/mongodb-setup.md](docs/mongodb-setup.md)** — installing MongoDB or Atlas, the connection string, collections, indexes, backup, deployment.

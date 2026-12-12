@@ -1,0 +1,301 @@
+<!-- Public hero / information page.
+     Buttons with data-auth="login|register" open the sign-in / registration screens.
+     Links with data-scroll="<id>" smooth-scroll to a section (no hash routing). -->
+<div class="landing" id="lp-top">
+
+  <!-- Navigation -->
+  <header class="lp-nav">
+    <div class="lp-container lp-nav-inner">
+      <a href="#home" class="brand brand-lockup" data-auth="home" aria-label="WUfix home — Wallaga University">
+        <img class="uni-logo" src="assets/img/wallaga-university-logo-128.png" width="40" height="40" alt="" decoding="async" />
+        <span class="brand-text"><b class="brand-word">WU<span>fix</span></b><small class="brand-caption">Wallaga University</small></span>
+      </a>
+      <nav class="lp-links" aria-label="Page sections">
+        <a href="#how-it-works" data-scroll="how-it-works">How it works</a>
+        <a href="#requirements" data-scroll="requirements">Requirements</a>
+        <a href="#roles" data-scroll="roles">Who it’s for</a>
+        <a href="#faq" data-scroll="faq">FAQ</a>
+      </nav>
+      <div class="lp-actions">
+        <a href="#login" class="btn btn-outline-primary" data-auth="login">Sign in</a>
+        <a href="#register" class="btn btn-primary" data-auth="register">Create account</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="lp-hero" aria-labelledby="heroTitle">
+      <div class="lp-container lp-hero-grid">
+        <div>
+          <span class="lp-eyebrow"><img class="eyebrow-logo" src="assets/img/wallaga-university-logo-128.png" width="22" height="22" alt="" decoding="async" />WALLAGA UNIVERSITY</span>
+          <h1 id="heroTitle">Report campus problems. <em>Watch them get fixed.</em></h1>
+          <p class="lp-lead">
+            WUfix is the central place to report, assign and track maintenance requests across
+            the Wallaga University campus — from a broken light to a leaking pipe.
+          </p>
+          <div class="lp-cta">
+            <a href="#login" class="btn btn-primary btn-lg" data-auth="login"><i class="bi bi-box-arrow-in-right me-2"></i>Sign in</a>
+            <a href="#register" class="btn btn-outline-primary btn-lg" data-auth="register"><i class="bi bi-person-plus me-2"></i>Create account</a>
+          </div>
+          <ul class="lp-trust">
+            <li><i class="bi bi-camera"></i>Photo evidence</li>
+            <li><i class="bi bi-geo-alt"></i>Location aware</li>
+            <li><i class="bi bi-bell"></i>Live status updates</li>
+          </ul>
+        </div>
+
+        <aside class="lp-preview" aria-label="Example of a tracked request">
+          <span class="lp-preview-tag">EXAMPLE REQUEST</span>
+          <h3>Water leaking from sink pipe</h3>
+          <div class="small muted mb-2"><i class="bi bi-geo-alt me-1"></i>Female Dormitory · Floor 2 &nbsp;·&nbsp; Plumbing</div>
+          <span class="status status-in-progress">In Progress</span>
+          <ul class="lp-steps-mini">
+            <li><span class="dot"><i class="bi bi-check-lg"></i></span>Submitted by the reporter</li>
+            <li><span class="dot"><i class="bi bi-check-lg"></i></span>Assigned to a technician</li>
+            <li><span class="dot now"><i class="bi bi-tools"></i></span><strong>Technician is working on it</strong></li>
+            <li><span class="dot next"><i class="bi bi-camera"></i></span><span class="muted">Resolved with photo proof</span></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- How to use -->
+    <section class="lp-section" id="how-it-works" aria-labelledby="howTitle">
+      <div class="lp-container">
+        <div class="lp-head">
+          <span class="lp-kicker">HOW TO USE WUFIX</span>
+          <h2 id="howTitle">From problem to solution in five steps</h2>
+          <p>New here? Follow these steps to get your first request moving.</p>
+        </div>
+        <ol class="lp-steps">
+          <li class="lp-step">
+            <h3>Create your account</h3>
+            <p>Choose <strong>Student</strong> or <strong>Staff</strong> and register with your personal Gmail, your details and a password.</p>
+          </li>
+          <li class="lp-step">
+            <h3>Wait for approval</h3>
+            <p>An administrator verifies your registration. You can sign in as soon as your account is approved.</p>
+          </li>
+          <li class="lp-step">
+            <h3>Report a problem</h3>
+            <p>Open <em>Submit Request</em>. Pick a category, describe the location and issue, set a priority and add photos.</p>
+          </li>
+          <li class="lp-step">
+            <h3>Track progress</h3>
+            <p>Follow the status on your dashboard and in <em>My Requests</em>. The bell shows new updates.</p>
+          </li>
+          <li class="lp-step">
+            <h3>Confirm &amp; give feedback</h3>
+            <p>When a request is <em>Resolved</em>, check the technician’s completion photo and leave feedback.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Request lifecycle -->
+    <section class="lp-section alt" aria-labelledby="lifeTitle">
+      <div class="lp-container">
+        <div class="lp-head">
+          <span class="lp-kicker">REQUEST LIFECYCLE</span>
+          <h2 id="lifeTitle">What each status means</h2>
+          <p>Every request moves through clear stages, so you always know where it stands.</p>
+        </div>
+        <ol class="lp-lifecycle">
+          <li><span class="status status-submitted">Submitted</span><p>Your report was received.</p></li>
+          <li><span class="status status-under-review">Under Review</span><p>An administrator is checking the details.</p></li>
+          <li><span class="status status-assigned">Assigned</span><p>A technician has been chosen.</p></li>
+          <li><span class="status status-in-progress">In Progress</span><p>The repair work has started.</p></li>
+          <li><span class="status status-resolved">Resolved</span><p>Work is done, with a completion photo.</p></li>
+          <li><span class="status status-closed">Closed</span><p>The request is finished and closed.</p></li>
+        </ol>
+        <p class="lp-note">Requests that cannot be handled are marked <span class="status status-rejected">Rejected</span>.</p>
+      </div>
+    </section>
+
+    <!-- Requirements -->
+    <section class="lp-section" id="requirements" aria-labelledby="reqTitle">
+      <div class="lp-container">
+        <div class="lp-head">
+          <span class="lp-kicker">BEFORE YOU START</span>
+          <h2 id="reqTitle">What you need</h2>
+          <p>Have these ready and registration takes about a minute.</p>
+        </div>
+        <div class="lp-grid-2">
+          <article class="lp-panel">
+            <h3><span class="ico"><i class="bi bi-person-vcard"></i></span>To register</h3>
+            <ul class="lp-check">
+              <li><i class="bi bi-check-circle-fill"></i><span>A personal <strong>Gmail</strong> address (<code>name@gmail.com</code>).</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>Students: a university ID written as <code>WU</code> followed by <strong>7 digits</strong>, for example <code>WU1234567</code>.</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>Students: your department and year of study.</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>A password of <strong>10 to 15 characters</strong> with upper and lowercase letters, a number and a symbol.</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>Administrator approval before your first sign-in.</span></li>
+            </ul>
+          </article>
+          <article class="lp-panel">
+            <h3><span class="ico"><i class="bi bi-clipboard2-check"></i></span>To submit a request</h3>
+            <ul class="lp-check">
+              <li><i class="bi bi-check-circle-fill"></i><span>An approved Student or Staff account.</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>The category, the campus location (building, block, room or landmark) and a clear description of up to 1000 characters.</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>Optional photos: up to <strong>5 images</strong>, 5 MB each, in JPG, PNG or WEBP.</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>Optional camera and location permission, if you want to take a photo or use your live position.</span></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>A modern browser (Chrome, Edge, Firefox or Safari).</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Roles -->
+    <section class="lp-section alt" id="roles" aria-labelledby="rolesTitle">
+      <div class="lp-container">
+        <div class="lp-head">
+          <span class="lp-kicker">WHO IT’S FOR</span>
+          <h2 id="rolesTitle">One system, five workspaces</h2>
+          <p>Each person sees only the tools they need.</p>
+        </div>
+        <div class="lp-roles">
+          <article class="lp-role"><span class="ico"><i class="bi bi-mortarboard"></i></span><h3>Student</h3><p>Reports problems, tracks them and gives feedback.</p></article>
+          <article class="lp-role"><span class="ico"><i class="bi bi-person-workspace"></i></span><h3>Staff</h3><p>Reports issues in offices, labs and shared spaces.</p></article>
+          <article class="lp-role"><span class="ico"><i class="bi bi-shield-lock"></i></span><h3>Administrator</h3><p>Approves accounts, creates technician accounts, imports the directory and assigns technicians.</p></article>
+          <article class="lp-role"><span class="ico"><i class="bi bi-tools"></i></span><h3>Technician</h3><p>Updates progress and closes jobs with a photo of the finished work.</p></article>
+          <article class="lp-role"><span class="ico"><i class="bi bi-graph-up"></i></span><h3>Management</h3><p>Reviews read-only reports and performance summaries.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categories + tips -->
+    <section class="lp-section" aria-labelledby="tipsTitle">
+      <div class="lp-container">
+        <div class="lp-head">
+          <span class="lp-kicker">SUPPORTED REQUESTS</span>
+          <h2 id="tipsTitle">What you can report</h2>
+        </div>
+        <ul class="lp-chips mb-5">
+          <li><i class="bi bi-lightning-charge"></i>Electrical</li>
+          <li><i class="bi bi-droplet"></i>Plumbing</li>
+          <li><i class="bi bi-lamp"></i>Furniture</li>
+          <li><i class="bi bi-stars"></i>Cleaning</li>
+          <li><i class="bi bi-buildings"></i>Building / Structural</li>
+          <li><i class="bi bi-wifi"></i>Network / Internet</li>
+          <li><i class="bi bi-three-dots"></i>Other</li>
+        </ul>
+        <div class="lp-head"><h2 class="fs-4">Tips for a faster fix</h2></div>
+        <div class="lp-grid-3">
+          <article class="lp-tip"><h3><i class="bi bi-lightbulb"></i>Be specific</h3><p>Name the building, block and room. Mention what exactly is broken and since when.</p></article>
+          <article class="lp-tip"><h3><i class="bi bi-camera"></i>Add a photo</h3><p>A clear picture helps the technician bring the right tools on the first visit.</p></article>
+          <article class="lp-tip"><h3><i class="bi bi-flag"></i>Choose priority honestly</h3><p>Use <em>Urgent</em> for safety hazards or major leaks, and <em>Normal</em> for everyday repairs.</p></article>
+          <article class="lp-tip"><h3><i class="bi bi-1-circle"></i>One issue per request</h3><p>Separate problems are easier to assign, track and close.</p></article>
+          <article class="lp-tip"><h3><i class="bi bi-journal-text"></i>Save a draft</h3><p>Leaving the form half-way? WUfix asks if you want to keep your details as a draft.</p></article>
+          <article class="lp-tip"><h3><i class="bi bi-bell"></i>Check notifications</h3><p>The bell shows assignments, progress and resolutions as they happen.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="lp-section alt" id="faq" aria-labelledby="faqTitle">
+      <div class="lp-container">
+        <div class="lp-head">
+          <span class="lp-kicker">SUPPORT</span>
+          <h2 id="faqTitle">Frequently asked questions</h2>
+        </div>
+        <div class="accordion lp-faq" id="faqList">
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1" aria-expanded="false" aria-controls="faq1">Why does my account need approval?</button></h3>
+            <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">An administrator checks each registration against the university directory so only real students and staff can submit requests.</div></div>
+          </div>
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2" aria-expanded="false" aria-controls="faq2">What format must my student ID have?</button></h3>
+            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Write <strong>WU</strong> followed by exactly seven digits, with no spaces or dashes — for example <strong>WU1234567</strong>.</div></div>
+          </div>
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3" aria-expanded="false" aria-controls="faq3">How long can my password be?</button></h3>
+            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Between 10 and 15 characters, including upper and lowercase letters, a number and a symbol.</div></div>
+          </div>
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4" aria-expanded="false" aria-controls="faq4">What happens if I leave the request form half-way?</button></h3>
+            <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">WUfix asks whether you want to save your details as a draft. A saved draft appears when you reopen <em>Submit Request</em> and under <em>My Requests</em>. Photos are not stored in drafts, so attach them again before sending.</div></div>
+          </div>
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5" aria-expanded="false" aria-controls="faq5">How will I know my request is progressing?</button></h3>
+            <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Each request shows a status badge and a full history timeline. You also get a notification whenever its status changes.</div></div>
+          </div>
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq6" aria-expanded="false" aria-controls="faq6">Can I look around without registering?</button></h3>
+            <div id="faq6" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Yes. This is a demo build: open <em>Sign in</em> and use one of the demo Gmail accounts and passwords listed under the form. Every role signs in with a Gmail and a password.</div></div>
+          </div>
+        </div>
+        <p class="lp-note">Need help with your account or a request? Contact the WUfix administrator’s office.</p>
+      </div>
+    </section>
+
+    <!-- Final call to action -->
+    <section class="lp-section" aria-labelledby="finalTitle">
+      <div class="lp-container">
+        <div class="lp-final">
+          <h2 id="finalTitle">Ready to get something fixed?</h2>
+          <p>Sign in to your workspace, or create an account to start reporting.</p>
+          <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a href="#login" class="btn btn-light btn-lg" data-auth="login">Sign in</a>
+            <a href="#register" class="btn btn-outline-light btn-lg" data-auth="register">Create account</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       Footer (Hero page only). To change contact details or links, edit THIS block.
+       Social/contact links were taken from the university's official website.
+       ====================================================================== -->
+  <footer class="lp-footer" id="contact" aria-label="Site footer">
+    <div class="lp-container">
+      <div class="lp-footer-main">
+
+        <!-- About + social links -->
+        <div class="lp-footer-about">
+          <a href="#home" class="brand brand-lockup" data-auth="home" aria-label="WUfix home — Wallaga University">
+            <img class="uni-logo" src="assets/img/wallaga-university-logo-128.png" width="52" height="52" alt="" loading="lazy" decoding="async" />
+            <span class="brand-text"><b class="brand-word">WU<span>fix</span></b><small class="brand-caption">Wallaga University</small></span>
+          </a>
+          <p>The Campus Maintenance and Service Request Management System of Wallaga University. Report a problem, follow the repair and confirm the result, all in one place.</p>
+          <ul class="lp-social" aria-label="Wallaga University online">
+            <li><a href="https://wollegauniversity.edu.et" target="_blank" rel="noopener noreferrer" aria-label="Wallaga University official website (opens in a new tab)" title="Official website"><i class="bi bi-globe2"></i></a></li>
+            <li><a href="https://www.linkedin.com/company/wollega-university/" target="_blank" rel="noopener noreferrer" aria-label="Wallaga University on LinkedIn (opens in a new tab)" title="LinkedIn"><i class="bi bi-linkedin"></i></a></li>
+            <li><a href="https://www.facebook.com/Wollega-University-Corporate-Communications-2319182621440303" target="_blank" rel="noopener noreferrer" aria-label="Wallaga University on Facebook (opens in a new tab)" title="Facebook"><i class="bi bi-facebook"></i></a></li>
+            <li><a href="mailto:info@wollegauniversity.edu.et" aria-label="Send an email to Wallaga University" title="Email"><i class="bi bi-envelope-fill"></i></a></li>
+          </ul>
+        </div>
+
+        <!-- Quick links -->
+        <nav class="lp-footer-col" aria-label="Explore WUfix">
+          <h3>Explore</h3>
+          <ul class="lp-footer-links">
+            <li><a href="#how-it-works" data-scroll="how-it-works">How it works</a></li>
+            <li><a href="#requirements" data-scroll="requirements">Requirements</a></li>
+            <li><a href="#roles" data-scroll="roles">Who it’s for</a></li>
+            <li><a href="#faq" data-scroll="faq">FAQ</a></li>
+            <li><a href="#login" data-auth="login">Sign in</a></li>
+            <li><a href="#register" data-auth="register">Create account</a></li>
+          </ul>
+        </nav>
+
+        <!-- Contact -->
+        <div class="lp-footer-col">
+          <h3>Contact the university</h3>
+          <address>
+            <div><i class="bi bi-envelope" aria-hidden="true"></i><a href="mailto:info@wollegauniversity.edu.et">info@wollegauniversity.edu.et</a></div>
+            <div><i class="bi bi-telephone" aria-hidden="true"></i><a href="tel:+251576617981">+251 576 61 79 81</a></div>
+            <div><i class="bi bi-geo-alt" aria-hidden="true"></i><span>P.O. Box 395, Nekemte,<br />Oromia Region, Ethiopia</span></div>
+            <div><i class="bi bi-globe2" aria-hidden="true"></i><a href="https://wollegauniversity.edu.et" target="_blank" rel="noopener noreferrer">wollegauniversity.edu.et</a></div>
+          </address>
+        </div>
+      </div>
+
+      <div class="lp-footer-bottom">
+        <span>© <span id="footerYear"></span> Wallaga University. All rights reserved.</span>
+        <a href="#lp-top" data-scroll="lp-top" class="lp-to-top"><i class="bi bi-arrow-up-circle me-1"></i>Back to top</a>
+      </div>
+    </div>
+  </footer>
+</div>
