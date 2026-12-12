@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="WUfix — Wallaga University maintenance and service request management system" />
+    <title>WUfix | Wallaga University</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png" />
+
+    <!-- Libraries and fonts: all served locally from /vendor, so WUfix works without internet access -->
+    <link href="vendor/fonts/fonts.css" rel="stylesheet" />
+    <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet" />
+
+    <!-- WUfix styles (order matters: base → layout → components → pages) -->
+    <link href="css/base.css" rel="stylesheet" />
+    <link href="css/layout.css" rel="stylesheet" />
+    <link href="css/components.css" rel="stylesheet" />
+    <link href="css/auth.css" rel="stylesheet" />
+    <link href="css/landing.css" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- Every screen (landing, sign in, register, workspace) renders here -->
+    <div id="app">
+      <div class="initial-loader">
+        <img class="loader-logo" src="assets/img/wallaga-university-logo-128.png" width="64" height="64" alt="Wallaga University" />
+        <div class="spinner-border text-primary mx-auto"></div>
+        <p class="mt-3 text-muted">Loading WUfix…</p>
+      </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastArea"></div>
+
+    <div class="modal fade" id="appModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" id="modalContent"></div>
+      </div>
+    </div>
+
+    <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
