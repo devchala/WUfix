@@ -1,6 +1,7 @@
 import { api } from "../services/api.js";
 import { REQUEST_STATUSES, isReporter } from "../config/constants.js";
-import { dashboardStatCard, dataTable, empty, optionList, pageHeading, requestRows, statusBadge } from "../components/ui-parts.js";
+import { dashboardStatCard, dataTable, empty, optionList, requestRows, statusBadge } from "../components/ui-parts.js";
+import { welcomeBanner } from "../components/welcome.js";
 import { esc } from "../utils/dom.js";
 import { formatDateTime } from "../utils/format.js";
 
@@ -24,8 +25,10 @@ export async function dashboard(user) {
     : isMgmt ? "Management Dashboard"
     : `${user.role} Dashboard`;
 
+  const intro = ""; // the welcome banner needs no sentence under the greeting
+
   const newRequestButton = isReporter(user.role)
-    ? `<button class="btn btn-primary" data-action="new-request"><i class="bi bi-plus-lg me-1"></i>New Request</button>`
+    ? `<button class="btn btn-light welcome-btn" data-action="new-request"><i class="bi bi-plus-lg me-1"></i>New Request</button>`
     : "";
 
   const count = (...statuses) => shown.filter((r) => statuses.includes(r.status)).length;
@@ -46,7 +49,7 @@ export async function dashboard(user) {
   const showReporter = isAdmin || isMgmt;
 
   return `
-    ${pageHeading(heading, `Welcome back, ${esc(user.full_name)}. Here's your maintenance activity.`, newRequestButton)}
+    ${welcomeBanner(user, heading, intro, newRequestButton)}
 
     <div class="row g-3 mb-4">
       ${dashboardStatCard("Total requests", shown.length, "bi-clipboard2-check", "primary")}
@@ -57,16 +60,15 @@ export async function dashboard(user) {
 
     ${pending ? `<div class="review-banner mb-3" role="status">
       <i class="bi bi-person-exclamation"></i>
-      <div class="flex-grow-1"><strong>${pending} registration${pending > 1 ? "s are" : " is"} waiting for your review.</strong>
-        <span class="d-block small">New students and staff can only sign in once you approve them.</span></div>
+      <div class="flex-grow-1"><strong>${pending} registration${pending > 1 ? "s are" : " is"} waiting for your review.</strong></div>
       <button class="btn btn-sm btn-primary" data-page="registrations">Review now</button>
     </div>` : ""}
 
-    ${isMgmt ? `<div class="readonly-banner mb-3"><i class="bi bi-eye me-2"></i>Management view is read-only. You can review reports and performance summaries.</div>` : ""}
+    ${isMgmt ? `<div class="readonly-banner mb-3"><i class="bi bi-eye me-2"></i>Read-only view.</div>` : ""}
 
     <div class="card mb-4">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <div><div class="fw-bold">Activity feed</div><small class="muted">Select an update to open its request details</small></div>
+        <div class="fw-bold">Activity feed</div>
         <div class="d-flex align-items-center gap-2">
           <select class="form-select form-select-sm activity-filter" id="activityStatusFilter" aria-label="Filter activity by status">
             <option value="">All activity</option>${optionList(REQUEST_STATUSES)}

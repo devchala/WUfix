@@ -2,6 +2,7 @@ import { Router } from "express";
 import { LIMITS } from "../config/constants.js";
 import { requireUser } from "../middleware/auth.js";
 import { Feedback, Request } from "../models/index.js";
+import { purgeRequestPhotosIfDone } from "../services/photos.js";
 import { fail } from "../utils/ApiError.js";
 import { text } from "../utils/validators.js";
 
@@ -24,6 +25,7 @@ router.post("/", requireUser("Student", "Staff"), async (req, res) => {
     if (error?.code === 11000) fail("You have already sent feedback for this request.", 409, "duplicate");
     throw error;
   }
+  await purgeRequestPhotosIfDone(request.request_id); // closed + feedback → the pictures are deleted
   res.status(201).json({ ok: true });
 });
 

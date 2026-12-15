@@ -23,3 +23,17 @@ export const requireUser = (...roles) => (req, _res, next) => {
   if (roles.length && !roles.includes(req.user.role)) fail("You do not have permission to do that.", 403, "forbidden");
   next();
 };
+
+/** Pages that stay open while a person still has to replace the password an administrator gave them. */
+const OPEN_WHILE_CHANGING_PASSWORD = new Set(["/auth/change-password", "/auth/logout", "/auth/me"]);
+
+/**
+ * A person whose password was chosen by an administrator (new student/technician account, or a reset) must set their own
+ * before anything else works. Enforced on the SERVER for every API call, so hiding the screen in the browser is not the only guard.
+ */
+export function requirePasswordChange(req, _res, next) {
+  if (req.user?.must_change_password && !OPEN_WHILE_CHANGING_PASSWORD.has(req.path)) {
+    fail("Please set your own new password before continuing.", 403, "password_change_required");
+  }
+  next();
+}

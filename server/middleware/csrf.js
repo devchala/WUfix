@@ -1,4 +1,5 @@
 import { CSRF_HEADER_VALUE } from "../config/constants.js";
+import { env } from "../config/env.js";
 import { fail } from "../utils/ApiError.js";
 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -17,7 +18,8 @@ export function csrfGuard(req, _res, next) {
   if (origin && origin !== "null") {
     let host = "";
     try { host = new URL(origin).host; } catch { /* invalid Origin */ }
-    if (host !== req.get("host")) fail("The request was refused (unexpected origin).", 403, "csrf");
+    const trusted = env.allowedOrigins.includes(origin.replace(/\/+$/, "").toLowerCase());
+    if (host !== req.get("host") && !trusted) fail("The request was refused (unexpected origin).", 403, "csrf");
   } else if (origin === "null") {
     fail("The request was refused (unexpected origin).", 403, "csrf");
   }

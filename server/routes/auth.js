@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { SESSION_COOKIE } from "../config/constants.js";
-import { loginPerAccount, loginPerAddress } from "../middleware/rateLimits.js";
+import { loginPerAccount, loginPerAddress, passwordChangeLimiter } from "../middleware/rateLimits.js";
 import { requireUser } from "../middleware/auth.js";
 import { User } from "../models/index.js";
-import { verifyAgainstDummy, verifyPassword } from "../services/passwords.js";
+import { hashPassword, needsRehash, verifyAgainstDummy, verifyPassword } from "../services/passwords.js";
 import { fail } from "../utils/ApiError.js";
-import { normalizeEmail } from "../utils/validators.js";
+import { endSessionsOf } from "../services/sessions.js";
+import { PASSWORD_MESSAGE, isStrongPassword, normalizeEmail } from "../utils/validators.js";
 
 const router = Router();
 const callback = (fn) => (req) => new Promise((resolve, reject) => fn(req, (error) => (error ? reject(error) : resolve())));
@@ -27,6 +28,15 @@ router.post("/login", loginPerAddress(), loginPerAccount(), async (req, res) => 
   if (user.account_status === "Rejected") fail(`Your registration was not approved.${user.rejection_reason ? ` Reason: ${user.rejection_reason}` : ""}`, 403, "account_rejected");
   if (user.account_status === "Suspended") fail("Your account is suspended. Please contact the administrator.", 403, "account_suspended");
 
+  if (needsRehash(user.password_hash)) { // moves older bcrypt hashes to scrypt; never blocks the sign-in if it fails
+    try {
+      user.password_hash = await hashPassword(password);
+      await user.save();
+    } catch (error) {
+      console.error("[auth] could not upgrade the password hash:", error);
+    }
+  }
+
   await regenerate(req); // a fresh session id on every sign-in (prevents session fixation)
   req.session.userId = user.user_id;
   await save(req);
@@ -35,6 +45,32 @@ router.post("/login", loginPerAddress(), loginPerAccount(), async (req, res) => 
 
 /** GET /api/auth/me → { user } or 401 (used when the page loads to re-open a session). */
 router.get("/me", requireUser(), (req, res) => res.json({ user: req.user.toPublic() }));
+
+/**
+ * POST /api/auth/change-password  { current_password, new_password } → { user }
+ * Used for the first sign-in after an administrator created the account or reset the password (must_change_password),
+ * and works for anybody who knows their current password. All other sign-ins of the person end; this one continues.
+ */
+router.post("/change-password", requireUser(), passwordChangeLimiter(), async (req, res) => {
+  const current = typeof req.body?.current_password === "string" ? req.body.current_password.slice(0, 200) : "";
+  const next = typeof req.body?.new_password === "string" ? req.body.new_password : "";
+
+  const user = await User.findOne({ user_id: req.user.user_id }).select("+password_hash");
+  if (!user || !(await verifyPassword(current, user.password_hash))) fail("The current password is not correct.", 403, "wrong_password");
+  if (!isStrongPassword(next)) fail(PASSWORD_MESSAGE, 422);
+  if (next === current) fail("Choose a new password that is different from the current one.", 422, "same_password");
+
+  user.password_hash = await hashPassword(next);
+  user.must_change_password = false;
+  user.password_changed_at = new Date();
+  await user.save();
+
+  await endSessionsOf(user.user_id); // old sign-ins (and anyone who learned the temporary password) are signed out
+  await regenerate(req);
+  req.session.userId = user.user_id;
+  await save(req);
+  res.json({ user: user.toPublic() });
+});
 
 /** POST /api/auth/logout → 204 */
 router.post("/logout", async (req, res) => {

@@ -1,9 +1,7 @@
 /**
  * Sign in with Gmail + password. Every role (Student, Staff, Administrator, Technician, Management) uses this form.
- * The demo-accounts panel only fills the fields — it never signs anyone in without a password.
  */
-import { SHOW_DEMO_CREDENTIALS } from "../../config/constants.js";
-import { render } from "../../core/router.js";
+import { render, showPasswordChange } from "../../core/router.js";
 import { refreshBadges } from "../../core/shell.js";
 import { session } from "../../core/state.js";
 import { auth } from "../../services/auth.js";
@@ -58,51 +56,11 @@ async function submitLogin(event) {
     return;
   }
 
+  if (session.user.must_change_password) return showPasswordChange(); // password chosen by the administrator: set your own first
+
   await render("dashboard");
   const { unread } = await refreshBadges();
   if (unread) toast(`You have ${unread} unread notification${unread > 1 ? "s" : ""}.`, "info");
-}
-
-/** Demo-only list of Gmail + password pairs; clicking one fills the form. */
-async function showDemoAccounts(form) {
-  const panel = $("#demoAccounts");
-  const { demoAccounts, pendingDemoAccount } = await import("../../data/demo-accounts.js");
-  if (!panel) return;
-
-  panel.innerHTML = `
-    <div class="d-flex align-items-center justify-content-between mb-1">
-      <h3 class="demo-title" id="demoAccountsTitle"><i class="bi bi-key me-1"></i>Demo accounts</h3>
-      <span class="badge text-bg-light border">Demo only</span>
-    </div>
-    <p class="small muted mb-2">Choose an account to fill the form, then press <strong>Sign in</strong>.</p>
-    <div class="demo-list">
-      ${demoAccounts.map((a, i) => `
-        <button type="button" class="demo-account" data-fill-demo="${i}" aria-pressed="false">
-          <span class="demo-ico"><i class="bi bi-${esc(a.icon)}"></i></span>
-          <span class="demo-meta"><strong>${esc(a.role)}</strong><small>${esc(a.email)}</small></span>
-          <code class="demo-pass">${esc(a.password)}</code>
-        </button>`).join("")}
-    </div>
-    <details class="demo-more small mt-2">
-      <summary>Want to try the approval flow?</summary>
-      <p class="mb-0 mt-2">Register a new account, or sign in as <code>${esc(pendingDemoAccount.email)}</code> with <code>${esc(pendingDemoAccount.password)}</code>
-      before the Administrator approves ${esc(pendingDemoAccount.name)}. Approve him from <em>Registration Review</em>, then try again.</p>
-    </details>`;
-  panel.hidden = false;
-
-  panel.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-fill-demo]");
-    if (!button) return;
-    const account = demoAccounts[Number(button.dataset.fillDemo)];
-    form.elements.email.value = account.email;
-    form.elements.password.value = account.password;
-    $$("[data-fill-demo]", panel).forEach((b) => {
-      b.classList.toggle("active", b === button);
-      b.setAttribute("aria-pressed", String(b === button));
-    });
-    clearLoginAlert();
-    $("#loginSubmit").focus();
-  });
 }
 
 export function wireLoginForm() {
@@ -110,6 +68,5 @@ export function wireLoginForm() {
   if (!form) return;
   form.addEventListener("submit", submitLogin);
   form.addEventListener("input", clearLoginAlert);
-  if (SHOW_DEMO_CREDENTIALS) showDemoAccounts(form);
   if (matchMedia("(pointer: fine)").matches) form.elements.email.focus(); // avoid popping the keyboard on phones
 }

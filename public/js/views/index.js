@@ -8,6 +8,7 @@ import { registrationsView } from "./registrations.js";
 import { newRequestForm } from "./request-form.js";
 import { reportsView } from "./reports.js";
 import { requestsView } from "./requests.js";
+import { studentsView } from "./students.js";
 import { techniciansView } from "./technicians.js";
 
 export { requestDetail } from "./request-detail.js";
@@ -20,6 +21,7 @@ export const pages = {
   directory: directoryView,
   management: managementView,
   technicians: techniciansView,
+  students: studentsView,
   notifications: notificationsView,
   profile: profileView,
   reports: reportsView,

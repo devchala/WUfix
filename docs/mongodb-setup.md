@@ -30,23 +30,23 @@ Edit `.env`:
 MONGODB_URI=mongodb://127.0.0.1:27017/wufix          # or your Atlas string
 SESSION_SECRET=<long random text, 32+ characters>     # node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
-Then either `npm run seed` (demo accounts) **or** `npm run create-admin` (your real administrator), and `npm start` → http://localhost:3000.
+Then run `npm run create-admin` (your administrator) and `npm start` → http://localhost:3000.
 If the database cannot be reached the server prints the reason and stops; `GET /api/health` reports `503` when the connection is lost.
 
 ## 3. What is stored (collections)
 | Collection | Model file | Content | Notable indexes |
 |---|---|---|---|
-| `users` | `models/User.js` | all accounts; `password_hash` (bcrypt), `account_status`, student fields, profile photo reference | unique `user_id`, unique `email`, unique `student_id` (only when present), `role`, `account_status` |
-| `requests` | `models/Request.js` | requests with embedded `images[]`, `resolution_proof`, `history[]` | unique `request_id`, unique `request_reference`, `reporter_id`, `technician_id`, `status`, `updated_at` |
+| `users` | `models/User.js` | all accounts (self-registered, added by the administrator, or bulk-imported); `password_hash` (scrypt), `account_status`, student fields, profile photo reference | unique `user_id`, unique `email`, unique `student_id` (only when present), (`role`,`user_id`), (`account_status`,`role`) |
+| `requests` | `models/Request.js` | requests with embedded `images[]`, `resolution_proof`, `history[]` | unique `request_id`, unique `request_reference`, (`reporter_id`,`updated_at`), (`technician_id`,`updated_at`), `status`, `updated_at` |
 | `notifications` | `models/Notification.js` | one document per recipient | unique `notification_id`, (`recipient_id`,`is_read`,`created_at`) |
 | `feedbacks` | `models/Feedback.js` | rating + comment | unique (`request_id`,`user_id`) — one feedback per person |
 | `drafts` | `models/Draft.js` | one unsent request per reporter | unique `user_id` |
-| `directoryentries` | `models/DirectoryEntry.js` | imported student directory | unique `student_id` |
+| `directoryentries` | `models/DirectoryEntry.js` | student directory filled by the bulk import | unique `student_id` |
 | `references` | `models/Reference.js` | form lists: `departments`, `categories`, `locations` | unique `key` |
 | `counters` | `models/Counter.js` | auto-increment numbers (`user`, `request`, `notification`, `request-ref-<year>`) | `_id` |
 | `sessions` | created by `connect-mongo` | sign-in sessions, expire automatically | TTL on `expires` |
 
-Photos are **not** in MongoDB: the files are in `storage/uploads/` and the documents hold only their random file names. **Back up both** (the database and that folder).
+Pictures **are** in MongoDB (collection `storedfiles`, one document per picture); `users` and `requests` hold only the random file names. Back up the database and you have everything. A request's pictures are deleted after feedback + closing.
 
 ## 4. Everyday tasks
 * **Edit the form lists** (departments, categories, locations) — no code change:
@@ -57,14 +57,13 @@ Photos are **not** in MongoDB: the files are in `storage/uploads/` and the docum
   Defaults come from `server/config/constants.js`; a list that already exists is never overwritten at start-up.
 * **First administrator on a server:** `npm run create-admin -- --name "Full Name" --email you@gmail.com --password "Strong@Pass1"` (or run it without arguments and type the details).
   Running it again for the same e-mail resets that administrator's password.
-* **Start over in development:** `npm run seed -- --reset` erases WUfix data, the sessions and the stored photos, then seeds the demo data.
 * **Backup / restore:** `mongodump --uri="<MONGODB_URI>" --out backup/` and `mongorestore --uri="<MONGODB_URI>" backup/` (Atlas has automatic backups on paid tiers).
 
 ## 5. Going live checklist
 1. `NODE_ENV=production`, a random `SESSION_SECRET` (32+ characters; the app refuses to start otherwise).
 2. Serve over **HTTPS** (nginx / Caddy / hosting platform) and set `TRUST_PROXY=1` (number of proxies). The camera and GPS features also need HTTPS. Keep `COOKIE_SECURE=auto`.
 3. MongoDB: enable authentication, bind to localhost or a private network, never expose port 27017 to the internet, use a database user with only the `wufix` database role `readWrite`.
-4. Do **not** run `npm run seed`; set `SHOW_DEMO_CREDENTIALS = false` in `public/js/config/constants.js` and delete `public/js/data/demo-accounts.js` if you like.
-5. Keep `storage/uploads/` on persistent disk, back it up with the database, and keep it out of any public web folder.
+4. Create the administrator with `npm run create-admin`; there are no sample accounts to remove.
+5. Nothing else needs a persistent disk: pictures are in the database. See the README → *Deployment* for Render + Atlas.
 6. Run with a process manager (`pm2 start server/server.js --name wufix`, or systemd / Docker) so it restarts after a crash or reboot.
 7. One Node process is assumed for rate limiting (counters are in memory); with several processes put a shared limiter store in front or limit at the proxy.

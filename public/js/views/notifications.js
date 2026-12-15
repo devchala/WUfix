@@ -50,7 +50,7 @@ export async function notificationsView() {
     </button>`;
 
   return `
-    ${pageHeading("Notifications", "Assignments, progress updates and registrations that need your attention.")}
+    ${pageHeading("Notifications")}
     <div class="notif-toolbar mb-3">${controls}</div>
     <div class="card notification-list" id="notificationList">
       ${items.length ? items.map(item).join("") : empty("bi-bell", "You're all caught up", "New notifications will appear here.")}

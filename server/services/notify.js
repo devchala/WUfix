@@ -2,13 +2,18 @@
  * Notification rules live here (and only here): the browser never creates notifications.
  * A failure to notify is logged but never makes the main action fail.
  */
+import mongoose from "mongoose";
 import { Notification, User } from "../models/index.js";
 import { nextSeq } from "../utils/ids.js";
 
 async function insert(recipientIds, { type, message, request_id = null }) {
-  const ids = [...new Set(recipientIds.filter((id) => id !== null && id !== undefined))];
-  if (!ids.length) return;
+  const wanted = [...new Set(recipientIds.filter((id) => id !== null && id !== undefined))];
+  if (!wanted.length) return;
   try {
+    // An account an administrator deleted must not collect notifications.
+    const existing = new Set((await User.find({ user_id: mongoose.trusted({ $in: wanted }) }).select("user_id").lean()).map((u) => u.user_id));
+    const ids = wanted.filter((id) => existing.has(id));
+    if (!ids.length) return;
     const last = await nextSeq("notification", ids.length);
     const first = last - ids.length + 1;
     await Notification.insertMany(ids.map((recipient_id, i) => ({ notification_id: first + i, recipient_id, request_id, type, message })));

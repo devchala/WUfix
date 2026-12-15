@@ -20,7 +20,7 @@ export async function newRequestForm() {
   const d = draft || {};
 
   return `
-    ${pageHeading("Submit a Maintenance Request", "Describe the problem so the maintenance team can respond.")}
+    ${pageHeading("Submit a Maintenance Request")}
     ${draft ? draftBanner(draft) : ""}
     <form id="requestForm" class="card p-4" novalidate>
       <div class="row g-3">
@@ -42,7 +42,6 @@ export async function newRequestForm() {
           </div>
           <input type="hidden" name="latitude" value="${esc(d.latitude || "")}">
           <input type="hidden" name="longitude" value="${esc(d.longitude || "")}">
-          <small class="muted">Type a campus location, or add GPS coordinates using live location. Google Maps opens in a new tab so you can identify the place.</small>
         </div>
 
         <div class="col-md-6">
@@ -61,7 +60,7 @@ export async function newRequestForm() {
 
         <div class="col-12">
           <label class="form-label">Attach images (optional)</label>
-          <p class="small muted">Take a new photo or select existing images. Maximum ${LIMITS.maxImages} images, 5 MB each. JPG, PNG, WEBP.</p>
+          <p class="small muted">Up to ${LIMITS.maxImages} images, 5 MB each (JPG, PNG, WEBP).</p>
           <div class="d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-outline-primary" id="cameraTrigger"><i class="bi bi-camera me-1"></i>Take photo</button>
             <input class="visually-hidden" type="file" id="cameraFiles" accept="image/*" capture="environment">

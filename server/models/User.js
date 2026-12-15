@@ -7,19 +7,21 @@ const photoSchema = new mongoose.Schema({ file: String, type: { type: String }, 
 const userSchema = new mongoose.Schema(
   {
     user_id: { type: Number, required: true, unique: true },
-    role: { type: String, enum: ROLES, required: true, index: true },
+    role: { type: String, enum: ROLES, required: true },
     full_name: { type: String, required: true, trim: true },
     first_name: String,
     middle_name: String,
     last_name: String,
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password_hash: { type: String, required: true, select: false },
-    account_status: { type: String, enum: ACCOUNT_STATUSES, default: "Pending", index: true },
+    account_status: { type: String, enum: ACCOUNT_STATUSES, default: "Pending" },
     rejection_reason: String,
     student_id: String,
     department: String,
     year_of_study: Number,
     profile_photo: { type: photoSchema, default: undefined },
+    must_change_password: { type: Boolean, default: false }, // true while the password was chosen by an administrator
+    password_changed_at: Date,
     created_by: Number,
     reviewed_by: Number,
     reviewed_at: Date,
@@ -27,28 +29,39 @@ const userSchema = new mongoose.Schema(
   { timestamps: { createdAt: "created_at", updatedAt: false }, versionKey: false },
 );
 
+// Admin lists filter by role (sorted by id) or by status (counts, pending list): these two indexes serve all of them.
+userSchema.index({ role: 1, user_id: 1 });
+userSchema.index({ account_status: 1, role: 1 });
+
 // Student IDs are unique, but only among accounts that have one (staff/technicians have none).
 userSchema.index({ student_id: 1 }, { unique: true, partialFilterExpression: { student_id: { $type: "string" } } });
 
-/** The only shape of a user that ever leaves the server (never the password hash, never file names). */
-userSchema.methods.toPublic = function toPublic() {
-  const photo = this.profile_photo?.file;
+/**
+ * The only shape of a user that ever leaves the server (never the password hash, never file names).
+ * Works on Mongoose documents and on lean (plain) objects, so large lists can skip document hydration.
+ */
+export function toPublicUser(u) {
+  const photo = u.profile_photo?.file;
   return {
-    user_id: this.user_id,
-    full_name: this.full_name,
-    first_name: this.first_name ?? null,
-    middle_name: this.middle_name ?? null,
-    last_name: this.last_name ?? null,
-    email: this.email,
-    role: this.role,
-    account_status: this.account_status,
-    rejection_reason: this.rejection_reason ?? null,
-    student_id: this.student_id ?? null,
-    department: this.department ?? null,
-    year_of_study: this.year_of_study ?? null,
-    profile_picture: photo ? `/api/users/${this.user_id}/photo?v=${this.profile_photo.updated_at?.getTime() ?? 0}` : null,
-    created_at: this.created_at,
+    user_id: u.user_id,
+    full_name: u.full_name,
+    first_name: u.first_name ?? null,
+    middle_name: u.middle_name ?? null,
+    last_name: u.last_name ?? null,
+    email: u.email,
+    role: u.role,
+    account_status: u.account_status,
+    rejection_reason: u.rejection_reason ?? null,
+    must_change_password: !!u.must_change_password,
+    student_id: u.student_id ?? null,
+    department: u.department ?? null,
+    year_of_study: u.year_of_study ?? null,
+    profile_picture: photo ? `/api/users/${u.user_id}/photo?v=${u.profile_photo.updated_at?.getTime() ?? 0}` : null,
+    created_at: u.created_at,
   };
+}
+userSchema.methods.toPublic = function toPublic() {
+  return toPublicUser(this);
 };
 
 export const User = mongoose.model("User", userSchema);

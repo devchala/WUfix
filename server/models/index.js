@@ -5,4 +5,5 @@ export { Notification } from "./Notification.js";
 export { Feedback } from "./Feedback.js";
 export { Draft } from "./Draft.js";
 export { DirectoryEntry } from "./DirectoryEntry.js";
+export { StoredFile } from "./StoredFile.js";
 export { Reference, ensureReferenceData } from "./Reference.js";

@@ -9,7 +9,6 @@ import { formatDate } from "../utils/format.js";
 const form = () => `
   <form id="technicianForm" class="card p-4" novalidate autocomplete="off">
     <h5 class="fw-bold mb-1">Add a technician</h5>
-    <p class="small muted">Technicians cannot register themselves. They sign in with the Gmail and password you set here.</p>
 
     <div class="mb-3">
       <label class="form-label" for="techName">Full name *</label>
@@ -29,7 +28,7 @@ const form = () => `
       ${passwordFieldMarkup({ id: "techPassword", name: "password", autocomplete: "new-password" })}
       <button type="button" class="btn btn-sm btn-link px-0 mt-1" id="generatePassword"><i class="bi bi-magic me-1"></i>Generate a strong password</button>
       ${passwordRulesMarkup("techPasswordRules")}
-      <div class="form-text">You will see the sign-in details once after creating the account, so you can share them privately.</div>
+      <div class="form-text">This is a temporary password: the person must choose their own at first sign-in.</div>
     </div>
 
     <button class="btn btn-primary w-100" id="technicianSubmit" type="submit" disabled><i class="bi bi-person-plus me-1"></i>Create technician account</button>
@@ -53,12 +52,14 @@ export async function techniciansView() {
         <button class="btn btn-sm btn-outline-secondary" data-action="reset-password" data-id="${t.user_id}" data-name="${esc(t.full_name)}" title="Reset password" aria-label="Reset password for ${esc(t.full_name)}"><i class="bi bi-key"></i></button>
         <button class="btn btn-sm ${suspended ? "btn-outline-success" : "btn-outline-danger"}" data-action="toggle-user" data-id="${t.user_id}"
                 data-name="${esc(t.full_name)}" data-status="${esc(t.account_status)}" data-open="${open}">${suspended ? "Restore" : "Suspend"}</button>
+        <button class="btn btn-sm btn-outline-danger" data-action="delete-user" data-id="${t.user_id}" data-name="${esc(t.full_name)}" data-role="Technician" data-open="${open}"
+                title="Delete technician" aria-label="Delete ${esc(t.full_name)}"><i class="bi bi-trash"></i></button>
       </td>
     </tr>`;
   }).join("");
 
   return `
-    ${pageHeading("Technicians", "Create technician accounts and manage their access.")}
+    ${pageHeading("Technicians")}
     <div class="row g-3 mb-3">
       <div class="col-6 col-lg-3">${statCard("Technicians", technicians.length, "bi-tools", "primary")}</div>
       <div class="col-6 col-lg-3">${statCard("Active", active, "bi-person-check", "success")}</div>

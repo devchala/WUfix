@@ -1,5 +1,5 @@
 /**
- * Administrator: create technician accounts, reset their passwords and suspend/restore accounts.
+ * Administrator: create technician accounts, reset passwords (technicians and students), suspend/restore and delete accounts.
  * Passwords are typed or generated here and sent to the server once; the browser never stores them.
  */
 import { api } from "../../services/api.js";
@@ -12,7 +12,7 @@ import { isGmail, isStrongPassword, isValidPersonName, normalizeEmail, normalize
 
 /* ---- Credentials hand-over -------------------------------------------------- */
 
-function showCredentials({ title, name, email, password }) {
+export function showCredentials({ title, name, email, password }) {
   modal(
     title,
     `<p>Share these sign-in details with <strong>${esc(name)}</strong> privately. For security the password is <strong>not shown again</strong>.</p>
@@ -30,7 +30,7 @@ function showCredentials({ title, name, email, password }) {
 }
 
 /** Puts a generated password in the field and reveals it so the administrator can read it. */
-function fillGenerated(input, toggleButton) {
+export function fillGenerated(input, toggleButton) {
   input.value = generatePassword();
   input.type = "text";
   toggleButton?.setAttribute("aria-pressed", "true");
@@ -146,6 +146,46 @@ export function toggleUser(id, el) {
     }
     hideModal();
     toast(suspend ? `${name} has been suspended.` : `${name} has been restored.`);
+    render(session.page);
+  };
+}
+
+/* ---- Delete a student or technician ------------------------------------------------ */
+
+export function deleteUser(id, el) {
+  const { name, role, open } = el.dataset;
+  const isTech = role === "Technician";
+  const openCount = Number(open) || 0;
+
+  if (isTech && openCount > 0) { // the server refuses too; this explains why before the administrator clicks anything
+    return modal(
+      "Reassign their work first",
+      `<p class="mb-0"><strong>${esc(name)}</strong> still has <strong>${openCount}</strong> unfinished request${openCount > 1 ? "s" : ""}.
+         Reassign ${openCount > 1 ? "them" : "it"} to another technician (or close ${openCount > 1 ? "them" : "it"}), then delete this account.</p>`,
+      `<button class="btn btn-primary" data-bs-dismiss="modal">OK</button>`,
+    );
+  }
+
+  const keeps = isTech
+    ? "Requests they already finished keep their name for the records."
+    : `Their maintenance requests stay in the records${openCount ? ` (${openCount} still open — the team will keep handling ${openCount > 1 ? "them" : "it"})` : ""}.`;
+  modal(
+    `Delete ${isTech ? "technician" : "student"}?`,
+    `<p><strong>${esc(name)}</strong> will be removed permanently and can no longer sign in.</p>
+     <p class="small muted mb-0">${esc(keeps)} This cannot be undone.</p>`,
+    `<button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+     <button class="btn btn-danger" id="confirmDelete"><i class="bi bi-trash me-1"></i>Delete</button>`,
+  );
+  $("#confirmDelete").onclick = async (event) => {
+    event.currentTarget.disabled = true;
+    try {
+      await api.deleteUser(id);
+    } catch (error) {
+      hideModal();
+      return toast(error?.message || "The account could not be deleted.", "danger");
+    }
+    hideModal();
+    toast(`${name} has been deleted.`);
     render(session.page);
   };
 }

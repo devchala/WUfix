@@ -9,7 +9,7 @@ export const empty = (icon, title, description) =>
 
 export const pageHeading = (title, subtitle, action = "") =>
   `<div class="page-heading">
-     <div><h1>${title}</h1><p class="muted mb-0 mt-1">${subtitle}</p></div>${action}
+     <div><h1>${title}</h1>${subtitle ? `<p class="muted mb-0 mt-1">${subtitle}</p>` : ""}</div>${action}
    </div>`;
 
 export const statCard = (label, value, icon, tone = "blue") =>

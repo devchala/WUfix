@@ -37,10 +37,20 @@ export async function showPublic(name = "home", { mode = "push" } = {}) {
   await renderPublicPage(page);
 }
 
+/** Signed in, but still on the password an administrator chose: the only screen available is "set your own password". */
+export async function showPasswordChange({ mode = "replace" } = {}) {
+  session.page = "change-password";
+  document.body.classList.remove("app-mode");
+  renderToken++;
+  setHash("change-password", mode);
+  await renderPublicPage("change-password");
+}
+
 /* ---- Signed-in pages ------------------------------------------------------- */
 
 export async function render(pageName = session.page, { history: mode = "push" } = {}) {
   if (!session.user) return showPublic("home");
+  if (session.user.must_change_password) return showPasswordChange();
 
   const page = canAccess(session.user.role, pageName) ? pageName : "dashboard";
   const token = ++renderToken;
@@ -68,6 +78,10 @@ export async function render(pageName = session.page, { history: mode = "push" }
 /** A signed-out server session ends the workspace; anything else shows a friendly retry message. */
 async function handleLoadError(error, token, host) {
   console.error(error);
+  if (error?.code === "password_change_required" && session.user) {
+    session.user.must_change_password = true;
+    return showPasswordChange();
+  }
   if (error?.code === "unauthenticated") {
     auth.clear();
     resetClientSession();
@@ -79,6 +93,7 @@ async function handleLoadError(error, token, host) {
 }
 
 export async function showRequestDetail(id, { push = true } = {}) {
+  if (session.user?.must_change_password) return showPasswordChange();
   const token = ++renderToken;
   session.page = "requests";
   await ensureShell();

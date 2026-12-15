@@ -1,11 +1,12 @@
 /**
- * Photo storage. Files live OUTSIDE public/ under random names and are only served through
- * routes that check who may see them. Type is decided by the file's CONTENT, never by its name or the browser's claim.
+ * Picture storage — pictures are kept in MongoDB (collection "storedfiles"), not on the server's disk, so they survive
+ * redeploys on free hosts (Render) that have no permanent disk. Pictures are only served through routes that check who may see them.
+ * Type is decided by the file's CONTENT, never by its name or the browser's claim.
  */
 import crypto from "node:crypto";
-import fs from "node:fs/promises";
 import path from "node:path";
-import { env } from "../config/env.js";
+import mongoose from "mongoose";
+import { StoredFile } from "../models/StoredFile.js";
 import { fail } from "../utils/ApiError.js";
 
 const TYPES = {
@@ -25,7 +26,6 @@ export function detectImageType(buffer) {
 
 const STORED_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
 export const isStoredName = (name) => STORED_NAME.test(String(name));
-export const absolutePath = (stored) => path.join(env.uploadDir, stored);
 
 /** Keeps only a plain, short, printable file name for display. */
 export function cleanOriginalName(name, fallback = "photo") {
@@ -33,21 +33,27 @@ export function cleanOriginalName(name, fallback = "photo") {
   return base || fallback;
 }
 
-/** Validates one uploaded image (multer memory file) and returns what to store in the database after saving it. */
+/** Validates one uploaded image (multer memory file), stores it in MongoDB and returns what to keep on the owning document. */
 export async function saveImage(file, { label = "Image", maxBytes }) {
   const type = detectImageType(file?.buffer);
   if (!type) fail(`${label}: only JPG, PNG or WEBP images are accepted.`, 422, "bad_file");
   if (file.size > maxBytes) fail(`${label}: the image is larger than ${Math.round(maxBytes / 1024 / 1024)} MB.`, 422, "bad_file");
 
-  await fs.mkdir(env.uploadDir, { recursive: true });
   const stored = `${crypto.randomUUID()}${TYPES[type]}`;
-  await fs.writeFile(absolutePath(stored), file.buffer, { flag: "wx", mode: 0o640 });
+  await StoredFile.create({ _id: stored, type, size: file.size, data: file.buffer });
   return { file: stored, name: cleanOriginalName(file.originalname), type, size: file.size };
 }
 
-/** Best-effort delete (a missing file is not an error). */
+/** Reads one stored picture: { data: Buffer, type } or null when it does not exist (any more). */
+export async function readStored(stored) {
+  if (!isStoredName(stored)) return null;
+  const doc = await StoredFile.findById(stored).select("type data");
+  return doc ? { data: Buffer.from(doc.data), type: doc.type } : null;
+}
+
+/** Best-effort delete (a missing picture is not an error). */
 export async function removeStored(...stored) {
-  await Promise.all(
-    stored.filter((name) => name && isStoredName(name)).map((name) => fs.rm(absolutePath(name), { force: true }).catch(() => {})),
-  );
+  const names = stored.filter((name) => name && isStoredName(name));
+  if (!names.length) return;
+  await StoredFile.deleteMany({ _id: mongoose.trusted({ $in: names }) }).catch((error) => console.error("[files] could not delete pictures:", error));
 }

@@ -85,7 +85,6 @@
   padding: 0;
 }
 .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.sidebar .avatar { width: 40px; height: 40px; flex-basis: 40px; }
 .topbar .avatar { width: 34px; height: 34px; flex-basis: 34px; }
 .profile-avatar { width: 76px !important; height: 76px !important; flex-basis: 76px !important; }
 
@@ -255,3 +254,37 @@ tr.row-leaving td { opacity: 0; background: #e8f7ed; transition: opacity 0.28s e
   .notification-item { flex-wrap: wrap; padding-right: 0; }
   .notif-read { margin: 0 0 0.6rem 4.4rem; }
 }
+
+/* ---- Dashboard welcome banner ------------------------------------------ */
+.welcome-banner {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;
+  margin-bottom: 1.5rem; padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3.5vw, 2.25rem);
+  border-radius: 20px; color: #fff;
+  background: linear-gradient(120deg, #1d4ed8 0%, #2457d6 45%, #0f9d8a 130%);
+  box-shadow: 0 14px 34px rgba(36, 87, 214, 0.22);
+}
+.welcome-banner::before, .welcome-banner::after {
+  content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: rgba(255, 255, 255, 0.09);
+}
+.welcome-banner::before { width: 260px; height: 260px; right: -70px; top: -110px; }
+.welcome-banner::after { width: 170px; height: 170px; right: 120px; bottom: -95px; background: rgba(255, 255, 255, 0.07); }
+.welcome-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.28rem 0.7rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.welcome-banner h1 { margin: 0.7rem 0 0.25rem; font-size: clamp(1.6rem, 4.2vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.welcome-name { background: linear-gradient(90deg, #fff, #cfe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.welcome-wave { display: inline-block; margin-left: 0.4rem; transform-origin: 70% 70%; }
+.welcome-sub { margin: 0; font-size: 1rem; color: rgba(255, 255, 255, 0.92); }
+.welcome-date { margin: 0.55rem 0 0; font-size: 0.84rem; color: rgba(255, 255, 255, 0.72); display: flex; align-items: center; gap: 0.4rem; }
+.welcome-btn { color: var(--wf-primary); font-weight: 700; padding: 0.65rem 1.15rem; box-shadow: 0 6px 16px rgba(10, 30, 90, 0.2); }
+.welcome-btn:hover { color: var(--wf-primary-dark); background: #fff; transform: translateY(-1px); }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-wave { animation: welcome-wave 2.4s ease-in-out 0.4s 2; }
+  .welcome-btn { transition: transform 0.15s, box-shadow 0.15s; }
+}
+@keyframes welcome-wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+@media (max-width: 575px) { .welcome-action, .welcome-btn { width: 100%; } }
