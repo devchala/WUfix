@@ -13,7 +13,7 @@ export async function profileView(user) {
   const middle = user.middle_name ?? parts.slice(1, -1).join(" ");
 
   return `
-    ${pageHeading("My Profile", "Your account information is managed by the administrator. You can update only your profile picture.")}
+    ${pageHeading("My Profile")}
     <div class="card p-4">
       <div class="d-flex align-items-center gap-3 mb-4">
         ${avatarMarkup(user, "profile-avatar")}
@@ -23,9 +23,6 @@ export async function profileView(user) {
           <label class="btn btn-sm btn-outline-primary mt-2" for="profilePhoto"><i class="bi bi-camera me-1"></i>Add / change profile picture</label>
           <input class="visually-hidden" type="file" id="profilePhoto" accept="image/png,image/jpeg,image/webp">
         </div>
-      </div>
-      <div class="alert alert-info small">
-        <i class="bi bi-lock me-2"></i>Your name, ID, email, department, year of study, and account role are read-only. Contact the administrator if any account information needs correction.
       </div>
       <div class="row g-3">
         ${readonlyField("First name", first, "col-md-4")}

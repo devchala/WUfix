@@ -1,16 +1,13 @@
 /** Test helpers: boots the real app against a throw-away MongoDB database and gives a tiny cookie-keeping HTTP client. */
 process.env.NODE_ENV = "test";
 process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || "mongodb://127.0.0.1:27017/wufix_test";
-process.env.UPLOAD_DIR = "./storage/test-uploads";
 
-import fs from "node:fs/promises";
 import mongoose from "mongoose";
 import { createApp } from "../server/app.js";
 import { connectDb, disconnectDb } from "../server/config/db.js";
-import { env } from "../server/config/env.js";
-import { Counter, Notification, Request, User, ensureReferenceData } from "../server/models/index.js";
+import { Counter, Draft, Feedback, Notification, Request, StoredFile, User, ensureReferenceData } from "../server/models/index.js";
 import { hashPassword } from "../server/services/passwords.js";
-import { gradientPng } from "../server/seed/png.js";
+import { gradientPng } from "./png.js";
 
 export const png = () => gradientPng(32, 32, [10, 80, 200], [200, 80, 10]);
 export const jpeg = () => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64)]);
@@ -20,7 +17,6 @@ export async function startServer() {
   await connectDb();
   for (const c of await mongoose.connection.db.collections()) await c.deleteMany({});
   await ensureReferenceData();
-  await fs.rm(env.uploadDir, { recursive: true, force: true });
   const server = createApp().listen(0);
   await new Promise((r) => server.once("listening", r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -29,7 +25,6 @@ export async function startServer() {
     async stop() {
       await new Promise((r) => server.close(r));
       await disconnectDb();
-      await fs.rm(env.uploadDir, { recursive: true, force: true });
     },
   };
 }
@@ -77,4 +72,4 @@ export async function makeUser(role, email, password, extra = {}) {
     password_hash: await hashPassword(password), ...extra,
   });
 }
-export { Counter, Notification, Request, User };
+export { Counter, Draft, Feedback, Notification, Request, StoredFile, User };

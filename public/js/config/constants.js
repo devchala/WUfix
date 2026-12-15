@@ -21,11 +21,5 @@ export const isAllowedImage = (file) => ALLOWED_IMAGE_TYPES.includes(file?.type)
 /** How often the bell badge checks for new notifications while the app is open. */
 export const NOTIFICATION_POLL_MS = 20000;
 
-/**
- * Demo only: shows the demo Gmail/password list under the sign-in form.
- * Set to false (and delete js/data/demo-accounts.js) before going live — the sample passwords are public.
- */
-export const SHOW_DEMO_CREDENTIALS = true;
-
 /** Students and staff are the only roles that submit maintenance requests. */
 export const isReporter = (role) => REPORTER_ROLES.includes(role);

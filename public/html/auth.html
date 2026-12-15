@@ -18,9 +18,6 @@
         <div class="mt-5">
           <span class="badge rounded-pill bg-light text-primary mb-3">WALLAGA UNIVERSITY</span>
           <h1>Better campus services start with a better way to report.</h1>
-          <p class="mt-4 text-white-50 fs-5">
-            A centralized platform for reporting, assigning, and tracking campus maintenance requests.
-          </p>
         </div>
       </div>
       <div class="small text-white-50">WUfix · Campus Maintenance and Service Request Management System</div>
@@ -31,8 +28,7 @@
   </div>
 </template>
 
-<!-- Sign in: Gmail + password only. The demo-accounts panel (#demoAccounts) is filled by js/features/public/login.js
-     while SHOW_DEMO_CREDENTIALS is true; remove it for production. -->
+<!-- Sign in: Gmail + password only. -->
 <template id="loginFormTemplate">
   <div class="auth-card-heading">
     <a href="#home" class="brand brand-lockup" data-auth="home" aria-label="WUfix home — Wallaga University">
@@ -70,11 +66,60 @@
     <div class="small muted text-center">Forgot your password? Please contact the administrator.</div>
   </form>
 
-  <section id="demoAccounts" class="demo-accounts mt-4" hidden aria-labelledby="demoAccountsTitle"></section>
 
   <div class="text-center mt-4 small">
     Need an account? <a href="#register" data-auth="register">Register here</a>
   </div>
+</template>
+
+<!-- First sign-in with a password given by the administrator: choose your own before anything else. -->
+<template id="changePasswordTemplate">
+  <div class="auth-card-heading">
+    <a class="brand brand-lockup" aria-label="WUfix — Wallaga University">
+      <img class="uni-logo" src="assets/img/wallaga-university-logo-128.png" width="42" height="42" alt="" decoding="async" />
+      <span class="brand-text"><b class="brand-word">WU<span>fix</span></b></span>
+    </a>
+    <h2 class="fw-bold">Set your own password</h2>
+    <p class="muted mb-0">The administrator gave you a temporary password. Choose a new one to continue.</p>
+  </div>
+
+  <div id="changeAlert" class="alert alert-danger login-alert d-flex gap-2 align-items-start" role="alert" aria-live="assertive" hidden>
+    <i class="bi bi-exclamation-octagon mt-1" aria-hidden="true"></i>
+    <div id="changeAlertText"></div>
+  </div>
+
+  <form id="changePasswordForm" class="vstack gap-3" novalidate>
+    <div>
+      <label class="form-label" for="changeCurrent">Temporary password</label>
+      <div class="input-group password-group">
+        <input class="form-control" id="changeCurrent" type="password" name="current_password" required maxlength="15" autocomplete="current-password" spellcheck="false" autocapitalize="off" />
+        <button type="button" class="btn btn-outline-secondary" data-toggle-password="#changeCurrent" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
+      </div>
+    </div>
+    <div>
+      <label class="form-label" for="changeNew">New password</label>
+      <div class="input-group password-group">
+        <input class="form-control" id="changeNew" type="password" name="new_password" required minlength="10" maxlength="15" autocomplete="new-password" spellcheck="false" autocapitalize="off" />
+        <button type="button" class="btn btn-outline-secondary" data-toggle-password="#changeNew" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
+      </div>
+      <ul class="password-rules list-unstyled mt-2 mb-0" id="changeRules" aria-label="Password requirements">
+        <li data-rule="length"><i class="bi bi-circle"></i>10–15 characters</li>
+        <li data-rule="mixedCase"><i class="bi bi-circle"></i>Upper &amp; lowercase</li>
+        <li data-rule="number"><i class="bi bi-circle"></i>A number</li>
+        <li data-rule="symbol"><i class="bi bi-circle"></i>A symbol</li>
+      </ul>
+    </div>
+    <div>
+      <label class="form-label" for="changeConfirm">Confirm new password</label>
+      <div class="input-group password-group has-validation">
+        <input class="form-control" id="changeConfirm" type="password" name="confirm_password" required maxlength="15" autocomplete="new-password" spellcheck="false" autocapitalize="off" />
+        <button type="button" class="btn btn-outline-secondary" data-toggle-password="#changeConfirm" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
+        <div class="invalid-feedback">The passwords do not match.</div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg w-100" id="changeSubmit" type="submit" disabled>Save and continue</button>
+    <button class="btn btn-link w-100" id="changeSignOut" type="button">Sign out</button>
+  </form>
 </template>
 
 <!-- Registration. Student ID: WU + 7 digits. Password: 10–15 characters. -->

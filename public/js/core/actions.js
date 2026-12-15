@@ -2,7 +2,7 @@
  * Handlers for elements marked data-action="...".
  * Each receives (id, element). To add a button action, add a key here.
  */
-import { resetTechnicianPassword, toggleUser } from "../features/admin/accounts.js";
+import { deleteUser, resetTechnicianPassword, toggleUser } from "../features/admin/accounts.js";
 import { approveUser, rejectUser } from "../features/admin/registrations.js";
 import {
   markAllNotificationsRead, markNotificationRead, openNotification, setNotificationFilter,
@@ -32,5 +32,6 @@ export const actions = {
   "notification-filter": setNotificationFilter,
   "toggle-user": toggleUser,
   "reset-password": resetTechnicianPassword,
+  "delete-user": deleteUser,
   "clear-filters": () => render("requests"),
 };

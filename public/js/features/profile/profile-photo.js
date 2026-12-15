@@ -20,7 +20,7 @@ async function updateProfilePhoto(event) {
   try {
     const updated = await api.updateProfilePhoto(file); // saved on the server, so it survives a reload
     session.user = { ...session.user, profile_picture: updated.profile_picture };
-    $$(".profile-avatar, .sidebar .avatar, .topbar .avatar").forEach((el) => {
+    $$(".profile-avatar, .topbar .avatar").forEach((el) => {
       el.innerHTML = `<img src="${esc(updated.profile_picture)}" alt="Profile photo">`;
     });
     toast("Profile picture updated.");

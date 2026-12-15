@@ -4,6 +4,7 @@ import { requireUser } from "../middleware/auth.js";
 import { proofPhoto, requestPhotos } from "../middleware/upload.js";
 import { Request, User } from "../models/index.js";
 import { removeStored, saveImage } from "../services/files.js";
+import { purgeRequestPhotosIfDone } from "../services/photos.js";
 import { notify, notifyRole } from "../services/notify.js";
 import { canSee, canSeePhotos, shapeRequest } from "../services/requestShape.js";
 import { fail } from "../utils/ApiError.js";
@@ -43,7 +44,7 @@ function parseCoordinates(body) {
 router.get("/", requireUser(), async (req, res) => {
   const { role, user_id } = req.user;
   const filter = role === "Technician" ? { technician_id: user_id } : role === "Administrator" || role === "Management" ? {} : { reporter_id: user_id };
-  const requests = await Request.find(filter).sort({ updated_at: -1, request_id: -1 }).lean();
+  const requests = await Request.find(filter).select("-history").sort({ updated_at: -1, request_id: -1 }).lean();
   res.json(await Promise.all(requests.map((r) => shapeRequest(req.user, r))));
 });
 
@@ -58,7 +59,7 @@ router.get("/:id/files/:file", requireUser(), async (req, res) => {
   if (!canSeePhotos(req.user) || !isStoredName(req.params.file)) notFound();
   const stored = [...(request.images ?? []), request.resolution_proof].find((f) => f?.file === req.params.file);
   if (!stored) notFound();
-  await sendStoredImage(res, stored.file, stored.type);
+  await sendStoredImage(res, stored.file);
 });
 
 /** POST /api/requests (multipart: category, location, priority, description, latitude?, longitude?, images[]) */
@@ -218,7 +219,9 @@ router.put("/:id/close", requireUser("Administrator"), async (req, res) => {
   await notify(updated.reporter_id, {
     type: "request_closed", request_id: id, message: `Your request ${updated.request_reference} has been closed. Thank you for reporting it.`,
   });
-  res.json(await shapeRequest(req.user, updated));
+  // Verified and closed: if the reporter already sent feedback, the pictures are no longer needed.
+  const purged = await purgeRequestPhotosIfDone(id);
+  res.json(await shapeRequest(req.user, purged ? await Request.findOne({ request_id: id }).lean() : updated));
 });
 
 export default router;

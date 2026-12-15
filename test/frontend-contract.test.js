@@ -121,6 +121,35 @@ describe("the pages' API layer works against the Node server", () => {
     await assert.rejects(api.listUsers(), (e) => e.status === 403);
   });
 
+  it("adds, imports (CSV rows and Excel), resets and deletes students through the pages' API layer", async () => {
+    await as("admin@gmail.com", PASSWORDS.admin);
+    const added = await api.createStudent({ first_name: "Abel", middle_name: "Girma", last_name: "Tadesse", email: "abel.added@gmail.com", student_id: "WU5000001", department: "Law", year_of_study: "2", password: "Abel@Pass2026" });
+    assert.equal(added.account_status, "Approved");
+
+    const bytes = await (await import("node:fs/promises")).readFile(new URL("./fixtures/students.xlsx", import.meta.url));
+    const parsed = await api.parseDirectoryFile(new File([bytes], "students.xlsx"));
+    assert.deepEqual(parsed.missing, []);
+    assert.equal(parsed.rows.length, 5);
+
+    const summary = await api.importDirectory(parsed.rows.filter((r) => r.Year && r.ID && r["Last Name"]).map((r) => ({ ...r, ID: r.ID.toUpperCase() })));
+    assert.equal(summary.created, 3, "the three Excel rows with a Gmail became accounts");
+    assert.equal(summary.directory_only, 1);
+    assert.equal(summary.credentials.length, 3);
+    assert.ok(summary.credentials.every((c) => c.password.length >= 10));
+
+    const [first] = summary.credentials;
+    await api.logout();
+    assert.equal((await api.login(first.email, first.password)).role, "Student", "an imported student signs in with the generated password");
+
+    await as("admin@gmail.com", PASSWORDS.admin);
+    const students = await api.listUsers({ role: "Student" });
+    assert.equal(students.length, 5); // the student from the registration test + the one added + three imported
+    await api.resetPassword(added.user_id, "Reset@Pass26");
+    await api.deleteUser(added.user_id);
+    assert.equal((await api.listUsers({ role: "Student" })).length, 4);
+    await assert.rejects(api.deleteUser(added.user_id), (e) => e.status === 404);
+  });
+
   it("turns network failures and expired sessions into ApiError", async () => {
     await api.logout();
     await assert.rejects(api.listRequests(), (e) => e.code === "unauthenticated" && e.status === 401);

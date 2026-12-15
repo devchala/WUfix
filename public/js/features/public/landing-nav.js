@@ -63,3 +63,44 @@ export function initLandingScrollSpy() {
   stopCurrent = stop;
   update();
 }
+
+let stopMenu = null;
+
+/**
+ * Hamburger menu of the Hero page (tablets and phones): opens/closes the dropdown, keeps aria-expanded in sync,
+ * and closes it after choosing a link, pressing Escape, tapping outside, or growing the window to desktop width.
+ */
+export function initLandingMenu() {
+  stopMenu?.();
+
+  const nav = document.querySelector(".lp-nav");
+  const toggle = document.getElementById("lpMenuToggle");
+  const menu = document.getElementById("lpMenu");
+  if (!nav || !toggle || !menu) return;
+
+  const set = (open) => {
+    nav.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  };
+  const onToggle = () => set(!nav.classList.contains("is-open"));
+  const onMenuClick = (event) => { if (event.target.closest("a")) set(false); };
+  const onDocClick = (event) => { if (!nav.contains(event.target)) set(false); };
+  const onKey = (event) => {
+    if (event.key === "Escape" && nav.classList.contains("is-open")) { set(false); toggle.focus(); }
+  };
+  const onResize = () => { if (window.innerWidth > 899) set(false); };
+
+  toggle.addEventListener("click", onToggle);
+  menu.addEventListener("click", onMenuClick);
+  document.addEventListener("click", onDocClick);
+  document.addEventListener("keydown", onKey);
+  window.addEventListener("resize", onResize);
+
+  stopMenu = () => {
+    document.removeEventListener("click", onDocClick);
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("resize", onResize);
+    stopMenu = null;
+  };
+}

@@ -6,12 +6,20 @@ export async function managementView(user) {
   const [users, requests] = await Promise.all([api.listUsers(), api.listRequests()]);
 
   // Suspend/Restore only makes sense for approved or suspended accounts, never for administrators or yourself.
+  const unfinished = (r) => !["Resolved", "Closed", "Rejected"].includes(r.status);
   const action = (u) => {
-    if (u.role === "Administrator" || u.user_id === user.user_id || !["Approved", "Suspended"].includes(u.account_status)) return "";
-    const suspended = u.account_status === "Suspended";
-    const open = requests.filter((r) => r.technician_id === u.user_id && !["Resolved", "Closed", "Rejected"].includes(r.status)).length;
-    return `<button class="btn btn-sm ${suspended ? "btn-outline-success" : "btn-outline-secondary"}" data-action="toggle-user" data-id="${u.user_id}"
-              data-name="${esc(fullName(u))}" data-status="${esc(u.account_status)}" data-open="${open}">${suspended ? "Restore" : "Suspend"}</button>`;
+    if (u.role === "Administrator" || u.user_id === user.user_id) return "";
+    const assigned = requests.filter((r) => r.technician_id === u.user_id && unfinished(r)).length; // work a technician still has to finish
+    const filed = requests.filter((r) => r.reporter_id === u.user_id && unfinished(r)).length;      // requests a student still has open
+    const toggle = ["Approved", "Suspended"].includes(u.account_status)
+      ? `<button class="btn btn-sm ${u.account_status === "Suspended" ? "btn-outline-success" : "btn-outline-secondary"}" data-action="toggle-user" data-id="${u.user_id}"
+              data-name="${esc(fullName(u))}" data-status="${esc(u.account_status)}" data-open="${assigned}">${u.account_status === "Suspended" ? "Restore" : "Suspend"}</button>`
+      : "";
+    const remove = ["Student", "Technician"].includes(u.role)
+      ? ` <button class="btn btn-sm btn-outline-danger" data-action="delete-user" data-id="${u.user_id}" data-name="${esc(fullName(u))}" data-role="${u.role}" data-open="${u.role === "Technician" ? assigned : filed}"
+              title="Delete ${u.role.toLowerCase()}" aria-label="Delete ${esc(fullName(u))}"><i class="bi bi-trash"></i></button>`
+      : "";
+    return toggle + remove;
   };
 
   const rows = users.map((u) => `
@@ -21,7 +29,7 @@ export async function managementView(user) {
     </tr>`).join("");
 
   return `
-    ${pageHeading("User & Reference Management", "Manage accounts and the reference information used by WUfix.")}
+    ${pageHeading("User & Reference Management")}
     <div class="row g-3">
       <div class="col-md-4">${statCard("Total users", users.length, "bi-people", "primary")}</div>
       <div class="col-md-4">${statCard("Pending accounts", users.filter((x) => x.account_status === "Pending").length, "bi-person-exclamation", "warning")}</div>

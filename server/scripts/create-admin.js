@@ -1,6 +1,6 @@
 /**
  * Creates the first real administrator (or resets that administrator's password).
- *   npm run create-admin -- --name "Abebe Tadesse" --email abebe@gmail.com --password "Strong@Pass1"
+ *   npm run create-admin -- --name "Full Name" --email your.name@gmail.com --password "Strong@Pass1"
  * Without arguments it asks for the details (the password is not echoed).
  */
 import readline from "node:readline";

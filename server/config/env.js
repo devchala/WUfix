@@ -31,6 +31,11 @@ export const env = {
   sessionHours: toInt(process.env.SESSION_HOURS, 8) || 8,
   cookieSecure: cookieSecureSetting === "true" ? true : cookieSecureSetting === "false" ? false : "auto",
   trustProxy: toInt(process.env.TRUST_PROXY, 0),
-  uploadDir: path.resolve(ROOT, process.env.UPLOAD_DIR || "./storage/uploads"),
+  // Extra website addresses allowed to call the API (e.g. the Vercel site that forwards /api to this server). Comma separated.
+  allowedOrigins: String(process.env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim().replace(/\/+$/, "").toLowerCase()).filter(Boolean),
+  // Optional: creates the first administrator on start-up when none exists (free Render plans have no shell to run create-admin).
+  adminName: process.env.ADMIN_NAME || "",
+  adminEmail: process.env.ADMIN_EMAIL || "",
+  adminPassword: process.env.ADMIN_PASSWORD || "",
   publicDir: path.join(ROOT, "public"),
 };

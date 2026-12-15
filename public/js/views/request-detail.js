@@ -24,14 +24,14 @@ const photoGrid = (images, who) => `
       </button>`).join("")}
   </div>`;
 
-const reporterPhotos = (images, role) => `
+const reporterPhotos = (images, role, photosRemoved = false) => `
   <hr>
   <section aria-labelledby="reporterPhotosTitle">
     <h6 class="fw-bold" id="reporterPhotosTitle"><i class="bi bi-images me-2"></i>${role === "Technician" || role === "Administrator" ? "Photos from the reporter" : "Photos you attached"}
       <span class="badge text-bg-light border ms-1">${images.length}</span></h6>
     ${images.length
       ? photoGrid(images, "attached by the reporter")
-      : `<p class="small muted mb-0">${isReporter(role) ? "You did not attach any photos." : "The reporter did not attach any photos."}</p>`}
+      : `<p class="small muted mb-0">${photosRemoved ? "Photos were deleted after the request was verified and closed." : isReporter(role) ? "You did not attach any photos." : "The reporter did not attach any photos."}</p>`}
   </section>`;
 
 const adminActions = (r, technicians) => {
@@ -57,7 +57,6 @@ const adminActions = (r, technicians) => {
     <select id="detailTech" class="form-select mb-1">
       ${r.technician_id ? "" : `<option value="" selected disabled>Select a technician…</option>`}${options}
     </select>
-    <small class="muted d-block mb-3">The technician is notified as soon as you save, and sees the reporter's photos.</small>
     <button class="btn btn-primary w-100 mb-2" id="saveAssignment" data-action="assign-request" data-id="${r.request_id}"
             data-initial-tech="${r.technician_id ?? ""}" data-initial-priority="${esc(r.priority)}" disabled>
       Save assignment
@@ -78,7 +77,6 @@ const technicianActions = (r) => {
       <span class="text-danger" id="resolutionProofRequired" hidden>* Required for Resolved</span>
     </label>
     <input class="form-control mb-2" type="file" id="resolutionProof" accept="image/png,image/jpeg,image/webp">
-    <small class="muted d-block mb-2" id="resolutionProofHint">A completion photo is only required when marking this request as Resolved.</small>
     <div id="resolutionProofPreview" class="mb-3"></div>
     <button class="btn btn-primary w-100" data-action="tech-update" data-id="${r.request_id}">Save update</button>`;
 };
@@ -89,7 +87,7 @@ const reporterActions = (r) => {
       ? `<p class="small mb-0 text-success"><i class="bi bi-check-circle-fill me-1"></i>Thank you — your feedback was sent.</p>`
       : `<button class="btn btn-primary w-100" data-action="feedback" data-id="${r.request_id}">Leave feedback</button>`;
   }
-  return `<p class="small muted mb-0">You will get a notification when the status changes. You can follow it in the status history.</p>`;
+  return "";
 };
 
 export async function requestDetail(id, user) {
@@ -108,7 +106,7 @@ export async function requestDetail(id, user) {
   const actions = admin ? adminActions(r, technicians)
     : tech ? technicianActions(r)
     : reporter ? reporterActions(r)
-    : `<p class="small muted mb-0">You can view request details and status history here.</p>`;
+    : "";
 
   const mapLink = r.latitude && r.longitude
     ? `<a class="btn btn-sm btn-outline-primary mt-3" href="https://www.google.com/maps?q=${encodeURIComponent(`${r.latitude},${r.longitude}`)}" target="_blank" rel="noopener"><i class="bi bi-geo-alt me-1"></i>View reported location on Google Maps</a>`
@@ -118,7 +116,6 @@ export async function requestDetail(id, user) {
     ? `<hr><section class="resolution-proof" aria-labelledby="proofTitle">
          <h6 class="fw-bold" id="proofTitle"><i class="bi bi-patch-check me-2"></i>Technician completion proof</h6>
          ${photoGrid([r.resolution_proof], "of the completed work")}
-         <small class="d-block muted mt-2">Uploaded by the technician: ${esc(r.resolution_proof.name)}</small>
        </section>`
     : "";
 
@@ -137,7 +134,7 @@ export async function requestDetail(id, user) {
             <div class="col-md-3 col-6"><span class="muted">Technician</span><div>${esc(r.technician || "—")}</div></div>
           </div>
           ${mapLink}
-          ${showPhotos ? reporterPhotos(r.images || [], user.role) : ""}
+          ${showPhotos ? reporterPhotos(r.images || [], user.role, r.photos_removed) : ""}
           ${r.resolution_notes ? `<hr><b>Resolution notes</b><p style="white-space: pre-line">${esc(r.resolution_notes)}</p>` : ""}
           ${proof}
         </div>

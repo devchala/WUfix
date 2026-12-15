@@ -20,7 +20,7 @@ export async function reportsView() {
     </tr>`).join("");
 
   return `
-    ${pageHeading("Maintenance Reports", "Read-only overview of maintenance activity and performance.")}
+    ${pageHeading("Maintenance Reports")}
     <div class="filter-bar mb-3 row g-2">
       <div class="col-md-3"><label class="form-label" for="dateFrom">From</label><input type="date" class="form-control" id="dateFrom"></div>
       <div class="col-md-3"><label class="form-label" for="dateTo">To</label><input type="date" class="form-control" id="dateTo"></div>

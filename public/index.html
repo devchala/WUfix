@@ -9,7 +9,11 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png" />
 
-    <!-- Libraries and fonts: all served locally from /vendor, so WUfix works without internet access -->
+    <!-- Libraries, fonts and icons: all served locally from /vendor, so WUfix works without internet access.
+         The icon font is a small subset built by tools/build-icon-subset.py; the preloads start the critical files early. -->
+    <link rel="preload" href="vendor/bootstrap-icons/fonts/bootstrap-icons.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="vendor/fonts/files/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="vendor/fonts/files/dm-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link href="vendor/fonts/fonts.css" rel="stylesheet" />
     <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
     <link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet" />
@@ -39,7 +43,7 @@
       </div>
     </div>
 
-    <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script defer src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script type="module" src="js/main.js"></script>
   </body>
 </html>

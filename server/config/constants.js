@@ -21,7 +21,7 @@ export const LIMITS = {
   maxDescription: 1000,
   maxResolutionNotes: 2000,
   maxFeedbackComment: 500,
-  maxDirectoryRows: 5000,
+  maxDirectoryRows: 1000, // per import: creating accounts hashes one password per student
 };
 
 export const PASSWORD_RULES = { min: 10, max: 15 };

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
 import { after, before, describe, it } from "node:test";
-import { env } from "../server/config/env.js";
-import { Notification, Request, User, PASSWORDS, client, fileForm, jpeg, makeUser, png, startServer, svg } from "./helpers.js";
+import { Feedback, Notification, Request, StoredFile, User, PASSWORDS, client, fileForm, jpeg, makeUser, png, startServer, svg } from "./helpers.js";
 
 let app, admin, tech, mgmt, student, staff;
 
@@ -164,12 +162,14 @@ describe("technician management", () => {
     await admin.put(`/api/users/${made.body.user_id}/status`, { json: { account_status: "Approved" } });
     assert.equal((await client(app.base).login("lensa2@gmail.com", "New@Pass2026")).status, 200);
   });
-  it("never lets administrators be suspended or non-technician passwords be reset this way", async () => {
+  it("never lets administrators be suspended or staff/administrator passwords be reset this way", async () => {
     const adminRow = await User.findOne({ email: "admin@gmail.com" });
     assert.equal((await admin.put(`/api/users/${adminRow.user_id}/status`, { json: { account_status: "Suspended" } })).status, 403);
-    const stu = await User.findOne({ email: "student@gmail.com" });
-    assert.equal((await admin.put(`/api/users/${stu.user_id}/password`, { json: { password: "New@Pass2026" } })).status, 404);
+    assert.equal((await admin.put(`/api/users/${adminRow.user_id}/password`, { json: { password: "New@Pass2026" } })).status, 404);
+    const staffRow = await User.findOne({ email: "staff@gmail.com" });
+    assert.equal((await admin.put(`/api/users/${staffRow.user_id}/password`, { json: { password: "New@Pass2026" } })).status, 404);
   });
+
 });
 
 describe("maintenance request life cycle", () => {
@@ -188,7 +188,7 @@ describe("maintenance request life cycle", () => {
     const big = [{ field: "images", buffer: Buffer.concat([png(), Buffer.alloc(5 * 1024 * 1024)]), name: "big.png", type: "image/png" }];
     assert.equal(codeOf(await newRequest({}, big)), "bad_file");
     assert.equal(await Request.countDocuments(), 0, "a refused request leaves nothing behind");
-    assert.equal((await fs.readdir(env.uploadDir).catch(() => [])).length, 0, "and no stray photo files");
+    assert.equal(await StoredFile.countDocuments(), 0, "and no stray pictures");
     assert.equal((await tech.post("/api/requests", { form: fileForm({ category: "x", location: "y", priority: "Low", description: "z" }) })).status, 403);
   });
 
@@ -291,6 +291,9 @@ describe("maintenance request life cycle", () => {
 
   it("closes a request (admin only) and notifies the reporter", async () => {
     assert.equal((await tech.put(`/api/requests/${requestId}/close`)).status, 403);
+    const before = (await admin.get(`/api/requests/${requestId}`)).body;
+    const photoUrls = [...before.images.map((i) => i.url), before.resolution_proof.url];
+    assert.equal((await admin.get(photoUrls[0])).status, 200, "the pictures exist until the request is closed");
     const closed = await admin.put(`/api/requests/${requestId}/close`);
     assert.equal(closed.body.status, "Closed");
     assert.equal(codeOf(await admin.put(`/api/requests/${requestId}/close`)), "bad_state");
@@ -298,6 +301,15 @@ describe("maintenance request life cycle", () => {
     const history = (await admin.get(`/api/requests/${requestId}`)).body.history.map((h) => h.status);
     assert.deepEqual(history, ["Submitted", "Assigned", "Assigned", "Assigned", "Assigned", "In Progress", "Resolved", "Closed"].slice(0, history.length));
     assert.equal(history.at(-1), "Closed");
+  });
+
+  it("deletes the pictures once the request is closed AND the reporter has sent feedback", async () => {
+    const detail = (await admin.get(`/api/requests/${requestId}`)).body;
+    assert.deepEqual(detail.images, [], "reporter photos are gone");
+    assert.equal(detail.resolution_proof, undefined, "the completion photo is gone");
+    assert.equal(detail.photos_removed, true);
+    assert.equal(detail.history.at(-1).status, "Closed", "the request itself and its history are kept");
+    assert.equal(await Feedback.countDocuments({ request_id: requestId }), 1, "the feedback is kept");
   });
 });
 
@@ -346,10 +358,10 @@ describe("notifications, drafts, directory, reference, profile photo", () => {
     const first = await upload(png());
     assert.equal(first.status, 200, JSON.stringify(first.body));
     assert.match(first.body.profile_picture, /^\/api\/users\/\d+\/photo\?v=\d+$/);
-    const before = (await fs.readdir(env.uploadDir)).length;
+    const before = await StoredFile.countDocuments();
     const second = await upload(jpeg(), "image/jpeg");
     assert.equal(second.status, 200, JSON.stringify(second.body));
-    assert.equal((await fs.readdir(env.uploadDir)).length, before, "the old picture was deleted");
+    assert.equal(await StoredFile.countDocuments(), before, "the old picture was deleted");
     assert.equal((await student.get(second.body.profile_picture)).headers.get("content-type"), "image/jpeg");
     assert.equal((await staff.get(second.body.profile_picture)).status, 404);
     assert.equal((await admin.get(second.body.profile_picture)).status, 200);
@@ -369,5 +381,52 @@ describe("sign-out and throttling", () => {
     for (let i = 0; i < 12; i++) last = await c.login("staff@gmail.com", "Wrong@Pass123");
     assert.equal(last.status, 429);
     assert.equal(codeOf(last), "rate_limited");
+  });
+});
+
+describe("password given by the administrator must be changed first", () => {
+  const TEMP = "Temp@2026#x", CHOSEN = "Mine@2026#y";
+  let person, id;
+
+  it("flags accounts created by the administrator and blocks everything except changing the password", async () => {
+    const made = await admin.post("/api/users/technicians", { json: { full_name: "Forced Change", email: "forced@gmail.com", password: TEMP } });
+    assert.equal(made.status, 201);
+    id = made.body.user_id;
+    assert.equal(made.body.must_change_password, true);
+
+    person = client(app.base);
+    const login = await person.login("forced@gmail.com", TEMP);
+    assert.equal(login.status, 200);
+    assert.equal(login.body.user.must_change_password, true);
+    assert.equal(codeOf(await person.get("/api/requests")), "password_change_required");
+    assert.equal(codeOf(await person.get("/api/notifications")), "password_change_required");
+    assert.equal((await person.get("/api/auth/me")).status, 200, "the browser can still learn who is signed in");
+  });
+
+  it("checks the current password, the policy and that the new password is different", async () => {
+    assert.equal(codeOf(await person.post("/api/auth/change-password", { json: { current_password: "Wrong@Pass123", new_password: CHOSEN } })), "wrong_password");
+    assert.equal((await person.post("/api/auth/change-password", { json: { current_password: TEMP, new_password: "weak" } })).status, 422);
+    assert.equal(codeOf(await person.post("/api/auth/change-password", { json: { current_password: TEMP, new_password: TEMP } })), "same_password");
+    assert.equal(codeOf(await person.get("/api/requests")), "password_change_required", "still locked");
+  });
+
+  it("unlocks the account after a successful change and the temporary password stops working", async () => {
+    const done = await person.post("/api/auth/change-password", { json: { current_password: TEMP, new_password: CHOSEN } });
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    assert.equal(done.body.user.must_change_password, false);
+    assert.equal((await person.get("/api/requests")).status, 200, "the same sign-in continues");
+    assert.equal((await client(app.base).login("forced@gmail.com", TEMP)).status, 401);
+    const again = await client(app.base).login("forced@gmail.com", CHOSEN);
+    assert.equal(again.status, 200);
+    assert.equal(again.body.user.must_change_password, false);
+  });
+
+  it("asks again after the administrator resets the password, but not for self-registered people", async () => {
+    assert.equal((await admin.put(`/api/users/${id}/password`, { json: { password: TEMP } })).body.must_change_password, true);
+    const c = client(app.base);
+    assert.equal((await c.login("forced@gmail.com", TEMP)).body.user.must_change_password, true);
+    assert.equal((await student.get("/api/auth/me")).body.user.must_change_password, false);
+    assert.equal((await student.post("/api/auth/change-password", { json: { current_password: PASSWORDS.student, new_password: "Other@2026#z" } })).status, 200, "anybody may change their own password");
+    assert.equal((await client(app.base).post("/api/auth/change-password", { json: { current_password: "a", new_password: "b" } })).status, 401);
   });
 });

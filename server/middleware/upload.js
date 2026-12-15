@@ -14,9 +14,12 @@ export const profilePhoto = make(LIMITS.maxProfilePhotoBytes, 1).single("photo")
 /** Plain-language messages for upload-limit errors. */
 export function uploadErrorMessage(error) {
   switch (error.code) {
-    case "LIMIT_FILE_SIZE": return "The image is too large (limits: 5 MB per request photo, 3 MB per profile photo).";
+    case "LIMIT_FILE_SIZE": return "The file is too large (limits: 5 MB per photo or spreadsheet, 3 MB per profile photo).";
     case "LIMIT_FILE_COUNT":
     case "LIMIT_UNEXPECTED_FILE": return `You can attach up to ${LIMITS.maxImages} images.`;
     default: return "The upload could not be read. Please try again.";
   }
 }
+
+/** POST /directory/parse — one Excel workbook (max 5 MB) in the "file" field. */
+export const spreadsheetFile = make(5 * 1024 * 1024, 1).single("file");

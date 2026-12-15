@@ -18,6 +18,8 @@ export const auth = {
   /** Signs in with Gmail + password. Throws ApiError (message is safe to show). */
   login: (email, password) => api.login(email, password),
 
+  changePassword: (current, next) => api.changePassword(current, next),
+
   /** Called when the server says the session has ended (nothing is kept in the browser, so there is nothing to clear). */
   clear() {},
 

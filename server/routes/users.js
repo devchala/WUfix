@@ -1,13 +1,16 @@
 import { Router } from "express";
-import { ACCOUNT_STATUSES, LIMITS, REPORTER_ROLES, ROLES } from "../config/constants.js";
+import mongoose from "mongoose";
+import { ACCOUNT_STATUSES, FINISHED_STATUSES, LIMITS, REPORTER_ROLES, ROLES } from "../config/constants.js";
 import { requireUser } from "../middleware/auth.js";
 import { registerLimiter } from "../middleware/rateLimits.js";
 import { profilePhoto } from "../middleware/upload.js";
-import { User } from "../models/index.js";
+import { Draft, Notification, Request, User } from "../models/index.js";
+import { toPublicUser } from "../models/User.js";
 import { removeStored, saveImage } from "../services/files.js";
 import { hashPassword } from "../services/passwords.js";
 import { notifyRole } from "../services/notify.js";
 import { endSessionsOf } from "../services/sessions.js";
+import { parseStudentFields } from "../services/studentInput.js";
 import { fail } from "../utils/ApiError.js";
 import { idParam, nextSeq } from "../utils/ids.js";
 import { sendStoredImage } from "../utils/sendStored.js";
@@ -92,9 +95,10 @@ router.get("/", requireUser("Administrator"), async (req, res) => {
   }
   if (count !== undefined) return res.json({ count: await User.countDocuments(filter) });
 
-  const users = await User.find(filter).sort({ user_id: 1 });
+  // lean(): plain objects straight from MongoDB (no document hydration) — much faster for lists of thousands of students.
+  const users = await User.find(filter).select("-password_hash").sort({ user_id: 1 }).lean();
   if (fields === "basic") return res.json(users.map((u) => ({ user_id: u.user_id, full_name: u.full_name, email: u.email })));
-  res.json(users.map((u) => u.toPublic()));
+  res.json(users.map(toPublicUser));
 });
 
 /** PUT /api/users/:id/review  { decision: "approve" | "reject", reason? } */
@@ -136,7 +140,26 @@ router.post("/technicians", requireUser("Administrator"), async (req, res) => {
   try {
     user = await User.create({
       user_id: await nextSeq("user"), full_name: name, email, role: "Technician", account_status: "Approved",
-      password_hash: await hashPassword(req.body.password), created_by: req.user.user_id,
+      password_hash: await hashPassword(req.body.password), must_change_password: true, created_by: req.user.user_id,
+    });
+  } catch (error) {
+    rethrowDuplicate(error);
+  }
+  res.status(201).json(user.toPublic());
+});
+
+/** POST /api/users/students  { first_name, middle_name, last_name, email, student_id, department, year_of_study, password } — administrator adds one student. */
+router.post("/students", requireUser("Administrator"), async (req, res) => {
+  const fields = parseStudentFields(req.body);
+  if (!isStrongPassword(req.body?.password)) fail(PASSWORD_MESSAGE, 422);
+  if (await User.exists({ email: fields.email })) fail("An account with this Gmail address already exists.", 409, "email_taken");
+  if (await User.exists({ student_id: fields.student_id })) fail("An account with this student ID already exists.", 409, "student_id_taken");
+
+  let user;
+  try {
+    user = await User.create({
+      user_id: await nextSeq("user"), ...fields, role: "Student", account_status: "Approved", // same result as a registration the administrator approved
+      password_hash: await hashPassword(req.body.password), must_change_password: true, created_by: req.user.user_id, reviewed_by: req.user.user_id, reviewed_at: new Date(),
     });
   } catch (error) {
     rethrowDuplicate(error);
@@ -161,16 +184,17 @@ router.get("/:id/photo", requireUser(), async (req, res) => {
   if (req.user.user_id !== id && req.user.role !== "Administrator") fail("Photo not found.", 404, "not_found");
   const user = await User.findOne({ user_id: id }).select("profile_photo");
   if (!user?.profile_photo?.file) fail("Photo not found.", 404, "not_found");
-  await sendStoredImage(res, user.profile_photo.file, user.profile_photo.type);
+  await sendStoredImage(res, user.profile_photo.file);
 });
 
-/** PUT /api/users/:id/password  { password } — administrator resets a TECHNICIAN's password. */
+/** PUT /api/users/:id/password  { password } — administrator resets a technician's or a student's password. */
 router.put("/:id/password", requireUser("Administrator"), async (req, res) => {
-  const id = idParam(req.params.id, "Technician not found.");
+  const id = idParam(req.params.id, "Account not found.");
   const user = await User.findOne({ user_id: id });
-  if (!user || user.role !== "Technician") fail("Technician not found.", 404, "not_found");
+  if (!user || !["Technician", "Student"].includes(user.role)) fail("Account not found.", 404, "not_found");
   if (!isStrongPassword(req.body?.password)) fail(PASSWORD_MESSAGE, 422);
   user.password_hash = await hashPassword(req.body.password);
+  user.must_change_password = true; // the administrator knows this password, so the person must replace it at the next sign-in
   await user.save();
   await endSessionsOf(user.user_id); // the old password may be compromised: sign them out everywhere
   res.json(user.toPublic());
@@ -189,6 +213,27 @@ router.put("/:id/status", requireUser("Administrator"), async (req, res) => {
   await user.save();
   if (status === "Suspended") await endSessionsOf(user.user_id); // suspension takes effect immediately
   res.json(user.toPublic());
+});
+
+/**
+ * DELETE /api/users/:id — administrator deletes a STUDENT or a TECHNICIAN account (204).
+ * Their requests stay in the records (with the name they were filed under). The person's sign-ins, draft, notifications and
+ * profile picture are removed. A technician who still has unfinished work cannot be deleted until it is reassigned.
+ */
+router.delete("/:id", requireUser("Administrator"), async (req, res) => {
+  const id = idParam(req.params.id, "Account not found.");
+  const user = await User.findOne({ user_id: id });
+  if (!user || !["Student", "Technician"].includes(user.role)) fail("Account not found.", 404, "not_found");
+
+  if (user.role === "Technician") {
+    const open = await Request.countDocuments({ technician_id: id, status: mongoose.trusted({ $nin: FINISHED_STATUSES }) });
+    if (open) fail(`${user.full_name} still has ${open} unfinished request${open > 1 ? "s" : ""}. Reassign them before deleting this technician.`, 409, "has_active_work");
+  }
+
+  await User.deleteOne({ user_id: id });
+  await endSessionsOf(id);
+  await Promise.all([Draft.deleteOne({ user_id: id }), Notification.deleteMany({ recipient_id: id }), removeStored(user.profile_photo?.file)]);
+  res.status(204).end();
 });
 
 export default router;

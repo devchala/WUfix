@@ -1,3 +1,4 @@
+import compression from "compression";
 import express from "express";
 import session from "express-session";
 import MongoStore from "connect-mongo";
@@ -5,7 +6,7 @@ import helmet from "helmet";
 import mongoose from "mongoose";
 import { SESSION_COOKIE } from "./config/constants.js";
 import { env } from "./config/env.js";
-import { loadUser } from "./middleware/auth.js";
+import { loadUser, requirePasswordChange } from "./middleware/auth.js";
 import { csrfGuard } from "./middleware/csrf.js";
 import { errorHandler, notFoundApi } from "./middleware/errors.js";
 import authRoutes from "./routes/auth.js";
@@ -22,6 +23,8 @@ export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", env.trustProxy);
+
+  app.use(compression()); // gzip/deflate for HTML, CSS, JS and JSON: pages download several times faster
 
   const https = env.cookieSecure === true;
   app.use(
@@ -76,6 +79,7 @@ export function createApp() {
     }),
   );
   api.use(loadUser);
+  api.use(requirePasswordChange);
   api.use(csrfGuard);
 
   api.use("/auth", authRoutes);
@@ -90,8 +94,9 @@ export function createApp() {
   app.use("/api", api);
 
   /* ---- The website (public/ only: uploads, .env and server code are never served) --- */
-  const longCache = env.isProduction ? "1d" : 0;
-  app.use("/vendor", express.static(`${env.publicDir}/vendor`, { maxAge: longCache }));
+  // Libraries, fonts and images rarely change: browsers may keep them for a week. Pages, CSS and JS are always re-checked (cheap ETag).
+  const longCache = env.isProduction ? "7d" : 0;
+  app.use("/vendor", express.static(`${env.publicDir}/vendor`, { maxAge: longCache, immutable: env.isProduction }));
   app.use("/assets", express.static(`${env.publicDir}/assets`, { maxAge: longCache }));
   app.use(express.static(env.publicDir, { maxAge: 0, etag: true })); // always re-check html/css/js so updates show immediately
   app.use((_req, res) => res.status(404).type("text/plain").send("Not found"));

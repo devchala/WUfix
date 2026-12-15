@@ -1,4 +1,4 @@
-/** Tiny dependency-free PNG writer: makes the gradient placeholder photos used by the demo data. */
+/** Tiny dependency-free PNG writer used by the tests to create real image files. */
 import zlib from "node:zlib";
 
 const TABLE = Array.from({ length: 256 }, (_, n) => {

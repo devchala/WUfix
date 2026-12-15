@@ -90,7 +90,7 @@
 @media (max-width: 991px) {
   .sidebar { transform: translateX(-100%); height: 100dvh; }
   .sidebar.show { transform: translateX(0); box-shadow: 10px 0 35px rgba(0, 0, 0, 0.18); }
-  .sidebar-nav { max-height: calc(100dvh - 205px); }
+  .sidebar-nav { max-height: calc(100dvh - 150px); }
   .main-area { margin-left: 0; }
   .mobile-menu { display: inline-flex; }
   .topbar { padding: 0 1rem; }
@@ -98,7 +98,6 @@
 }
 @media (max-height: 620px) {
   .sidebar .brand { padding-bottom: 0.65rem; }
-  .sidebar .px-2.mb-3 { margin-bottom: 0.5rem !important; }
   .nav-label { padding-top: 0.55rem; padding-bottom: 0.25rem; }
   .side-link { padding: 0.55rem 0.75rem; }
   .sidebar-footer { padding-top: 0.4rem; }

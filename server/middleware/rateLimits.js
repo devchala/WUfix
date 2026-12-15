@@ -20,3 +20,7 @@ export const loginPerAddress = (max = 60) =>
 /** Self-registration: 20 per hour per address. */
 export const registerLimiter = (max = 20) =>
   rateLimit({ ...common, windowMs: 60 * 60 * 1000, max, keyGenerator: (req) => ipKeyGenerator(req.ip ?? "") });
+
+/** Wrong "current password" attempts while changing a password: 10 per 15 minutes per signed-in person. */
+export const passwordChangeLimiter = (max = 10) =>
+  rateLimit({ ...common, windowMs: 15 * 60 * 1000, max, skipSuccessfulRequests: true, keyGenerator: (req) => `user:${req.user?.user_id ?? "none"}` });

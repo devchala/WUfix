@@ -38,7 +38,7 @@ export async function requestsView(user) {
   const action = reporter ? `<button class="btn btn-primary" data-action="new-request">New Request</button>` : "";
 
   return `
-    ${pageHeading(title, "Search, filter, and review maintenance activity.", action)}
+    ${pageHeading(title, "", action)}
     ${draft ? draftCard(draft) : ""}
     <div class="filter-bar mb-3 row g-2">
       <div class="col-lg-3 col-md-6"><input class="form-control" id="requestSearch" placeholder="Search reference, location, category…" aria-label="Search requests"></div>

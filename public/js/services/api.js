@@ -73,6 +73,10 @@ export const api = {
 
   logout: () => http("auth/logout", { method: "POST" }),
 
+  /** Replaces the password (required on the first sign-in after an administrator set it). → updated user. Errors: wrong_password | same_password | 422 policy. */
+  changePassword: (current_password, new_password) =>
+    http("auth/change-password", { method: "POST", data: { current_password, new_password } }).then((r) => r.user),
+
   /* ---- Users & registrations -------------------------------------------- */
   /** Public self-registration (Student/Staff). Creates a Pending account; notifies administrators. */
   registerUser: (data) => http("users/register", { method: "POST", data }),
@@ -86,6 +90,10 @@ export const api = {
   listTechnicians: () => http("users", { params: { role: "Technician", status: "Approved", fields: "basic" } }),
   /** data: { full_name, email, password } — the server hashes the password (bcrypt). */
   createTechnician: (data) => http("users/technicians", { method: "POST", data }),
+  /** data: { first_name, middle_name, last_name, email, student_id, department, year_of_study, password } — an approved student account. */
+  createStudent: (data) => http("users/students", { method: "POST", data }),
+  /** Permanently removes a Student or Technician account (their requests stay in the records). */
+  deleteUser: (id) => http(`users/${id}`, { method: "DELETE" }),
   resetPassword: (id, password) => http(`users/${id}/password`, { method: "PUT", data: { password } }),
   /** status: "Approved" | "Suspended" */
   setAccountStatus: (id, status) => http(`users/${id}/status`, { method: "PUT", data: { account_status: status } }),
@@ -121,6 +129,9 @@ export const api = {
   deleteDraft: () => http("drafts", { method: "DELETE" }),
 
   /* ---- Other ------------------------------------------------------------- */
+  /** Bulk import: adds every row to the directory and creates an approved account for rows with a Gmail. → { imported, created, directory_only, skipped[], credentials[] } */
   importDirectory: (rows) => http("directory", { method: "POST", data: { rows } }),
+  /** Excel (.xlsx) → the server unpacks it safely and returns { rows, columns, missing } with the standard column names. */
+  parseDirectoryFile: (file) => http("directory/parse", { method: "POST", data: form({}, { file }) }),
   getReferenceData: () => http("reference"),
 };

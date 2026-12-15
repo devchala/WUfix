@@ -34,6 +34,7 @@ export async function shapeRequest(user, request, { detail = false } = {}) {
     resolution_notes: request.resolution_notes ?? null,
     image_count: images.length,
     has_proof: !!request.resolution_proof?.file,
+    photos_removed: !!request.photos_removed_at,
     created_at: request.created_at,
     updated_at: request.updated_at,
   };
