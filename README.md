@@ -1,37 +1,86 @@
 # WUfix — Campus Maintenance and Service Request Management System
 
-Frontend prototype for Wallaga University: vanilla HTML, CSS and ES-module JavaScript with Bootstrap 5.3
-and Bootstrap Icons (served locally from `vendor/`). Data is mocked in memory and the API layer is ready for PHP endpoints.
+Wallaga University maintenance request system. **Frontend:** vanilla HTML, CSS and ES-module JavaScript with Bootstrap 5.3
+(served locally). **Backend:** Node.js + Express with **MongoDB** (Mongoose). One Node process serves both the website and the REST API.
 
-## Run it
-The app loads HTML templates with `fetch`, so it must be served over HTTP (opening `index.html` directly will not work).
+## Quick start
+Requirements: **Node.js 20.11+** and **MongoDB 6+** (local, or a free MongoDB Atlas cluster). Full database steps: **[docs/mongodb-setup.md](docs/mongodb-setup.md)**.
 
 ```bash
-python -m http.server 8080      # then open http://localhost:8080
+npm install
+cp .env.example .env          # Windows: copy .env.example .env   — then edit MONGODB_URI / SESSION_SECRET
+npm run create-admin          # asks for the name, Gmail and password of the first administrator
+npm start                     # → http://localhost:3000
 ```
-or use the VS Code "Live Server" extension / the included Chrome launch configuration (`.vscode/launch.json`).
+The database starts empty: sign in with the administrator you just created, then add people in any of three ways — **Students** page (one by one), **Bulk Student Import** (CSV or Excel), or let them register on the Hero page and approve them under **Registration Review**. Technicians are added on the **Technicians** page.
+Other commands: `npm run dev` (restart on change), `npm test` (automated tests; needs a local MongoDB).
 
-## Works offline
-Bootstrap 5.3.3, Bootstrap Icons 1.11.3 and the DM Sans / Manrope fonts are served from the local `vendor/` folder, so the app needs no internet connection to load (only your own web server). See `vendor/README.md` for versions and licenses.
+## Deployment (Render free + MongoDB Atlas free, optional Vercel front end)
+Pictures live **inside MongoDB** (no disk needed), so the app runs on Render's free plan. Plan: **MongoDB Atlas** (database) → **Render** (website + API) → optional **Vercel** (front door).
+
+### 1. MongoDB Atlas (free M0)
+1. cloud.mongodb.com → *Build a database* → **M0 Free**. *Database Access* → create a user (username + strong password).
+2. *Network Access* → add **`0.0.0.0/0`** (Render's free plan has no fixed IP address; the database user and password are what protect it).
+3. *Connect → Drivers* → copy the string and add the database name: `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/wufix?retryWrites=true&w=majority` (URL-encode special characters in the password, `@` → `%40`).
+
+### 2. Render (the whole app: website + API)
+1. Push this project to a GitHub repository (the `.env` file is git-ignored; never commit it).
+2. Render → **New → Blueprint** → choose the repository. Render reads **`render.yaml`** (free plan, health check `/api/health`, random `SESSION_SECRET`).
+3. Fill the asked values: `MONGODB_URI` (from step 1) and `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (your first administrator; Gmail address, password 10–15 characters with upper/lowercase, number and symbol).
+   The administrator is created automatically on the first start (only when no administrator exists yet). Afterwards you may delete `ADMIN_PASSWORD` in Render → *Environment*.
+4. Open `https://<your-service>.onrender.com` and sign in. That alone is a complete deployment.
+
+Manual setup instead of the Blueprint: *New → Web Service*, Runtime **Node**, Build `npm ci --omit=dev`, Start `npm start`, Health check `/api/health`, and the environment variables of `.env.example` (`NODE_ENV=production`, `SESSION_SECRET`, `MONGODB_URI`, `TRUST_PROXY=1`).
+
+**Free-plan behaviour:** the service sleeps after ~15 minutes without visitors and needs about a minute to wake up. Open the site a few minutes before a demo, or let a free monitor (e.g. UptimeRobot) call `/api/health` every 10 minutes.
+
+### 3. Vercel front end (optional)
+`vercel.json` serves the website from `public/` and **forwards `/api/*` to Render**, so the browser still talks to one address (cookies and sign-in keep working without any code change).
+1. Edit `vercel.json`: replace `YOUR-RENDER-SERVICE.onrender.com` with your Render address.
+2. In Render → *Environment* set `ALLOWED_ORIGINS=https://<your-project>.vercel.app` (needed by the CSRF origin check) and redeploy.
+3. Vercel → **Add New → Project** → import the repository. Framework *Other*; leave build/install commands empty (the file already says so). Deploy.
+4. If sign-in attempts of different people seem to block each other, set `TRUST_PROXY=2` on Render (the proxy chain is longer with Vercel in front).
+
+### 4. Later: the university sub-domain
+Nothing in the code is tied to a host name. Point the sub-domain (CNAME) at Render or Vercel in their *Custom Domains* settings, add the new address to `ALLOWED_ORIGINS` if you use Vercel, and keep `COOKIE_SECURE=auto`. For a real launch move off the free plans (no sleeping, more storage) and upgrade the Atlas cluster.
+
+### Environment variables
+| Variable | Meaning |
+|---|---|
+| `MONGODB_URI` | MongoDB / Atlas connection string (required) |
+| `SESSION_SECRET` | 32+ random characters (required in production; Render generates it) |
+| `NODE_ENV` | `production` on Render |
+| `TRUST_PROXY` | number of proxies in front of Node: `1` on Render |
+| `COOKIE_SECURE` | `auto` (secure cookie over HTTPS) |
+| `SESSION_HOURS` | idle sign-out time, default 8 |
+| `ALLOWED_ORIGINS` | Vercel address(es), only when Vercel forwards `/api` to Render |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | optional: first administrator, created only if none exists |
+
+## Works offline and loads fast
+Bootstrap 5.3.3, the icons and the DM Sans / Manrope fonts are served from `public/vendor/` (no CDN). The icon font is a 13 KB subset; after using a new icon rebuild it:
+`pip install fonttools brotli` then `python tools/build-icon-subset.py` (see `public/vendor/README.md`). The server compresses text responses; password hashing (scrypt) and bulk imports run off the main thread.
 
 ## Branding: Wallaga University logo
-The university emblem appears together with the **WUfix** wordmark (a "brand lockup") on the Hero page menu, the Hero badge, the Hero footer, the sign-in and
+The university emblem appears with the **WUfix** wordmark (a "brand lockup") on the Hero page menu, badge and footer, the sign-in and
 registration screens, the signed-in sidebar, the loading screen, the browser tab (favicon) and the phone home-screen icon.
+On the **Hero page only** the emblem is also a large, very faint watermark behind the hero section (`.lp-hero::before` in `public/css/landing.css`;
+change `opacity` there to make it stronger or weaker).
 
-| File (in `assets/img/`) | Used for |
+| File (in `public/assets/img/`) | Used for |
 |---|---|
-| `wallaga-university-logo-128.png` | everywhere in the interface (transparent circular cut-out, works on light and dark backgrounds) |
-| `wallaga-university-logo.png` | full-size master (222 px) for documents or larger placements |
+| `wallaga-university-logo-128.png` | everywhere in the interface (transparent circular cut-out) |
+| `wallaga-university-logo.png` | full-size master (222 px) |
+| `hero-logo-watermark.webp` | the Hero page watermark (the master enlarged and softened) |
 | `favicon-32.png`, `favicon-64.png`, `apple-touch-icon.png` | browser tab and home-screen icons |
 
-To change the logo, replace these files (keep the names). The lockup styles are in `css/base.css` (`.brand-lockup`); each place sets its own size with `--logo-size`.
-The source logo is small (225 px), so avoid showing it larger than about 110 px; use a vector (SVG) or a larger original if you need big placements.
+To change the logo, replace these files (keep the names). The master is only 222 px, so the enlarged watermark is soft; with a vector (SVG) or a
+larger original (1000 px+) the watermark would be perfectly crisp — replace `hero-logo-watermark.webp` with it.
 
 ## Hero page: menu highlight and footer
-* **Menu highlight:** while scrolling the Hero page, the top menu highlights the section being read (*How it works*, *Requirements*, *Who it's for*, *FAQ*). Logic: `js/features/public/landing-nav.js`.
-  Nothing is highlighted on the hero itself or once the footer is reached. To add a menu item, add a link with `data-scroll="<section id>"` in `html/landing.html`; the highlight picks it up automatically.
+* **Menu highlight:** while scrolling the Hero page, the top menu highlights the section being read (*How it works*, *Requirements*, *Who it's for*, *FAQ*). Logic: `public/js/features/public/landing-nav.js`.
+  Nothing is highlighted on the hero itself or once the footer is reached. To add a menu item, add a link with `data-scroll="<section id>"` in `public/html/landing.html`; the highlight picks it up automatically.
 * **Footer:** the only footer in WUfix is on the Hero page. The sign-in/register screens and every dashboard and workspace page of every role have none.
-  The footer HTML is at the bottom of **`html/landing.html`** (the `<footer class="lp-footer">` block, with a comment saying where to edit); its styles are in `css/landing.css`.
+  The footer HTML is at the bottom of **`public/html/landing.html`** (the `<footer class="lp-footer">` block, with a comment saying where to edit); its styles are in `public/css/landing.css`.
 
 | Footer item | Value | Where it comes from |
 |---|---|---|
@@ -42,20 +91,27 @@ The source logo is small (225 px), so avoid showing it larger than about 110 px;
 | LinkedIn | https://www.linkedin.com/company/wollega-university/ | a partner listing (**please confirm it opens the right page**) |
 | Address | P.O. Box 395, Nekemte, Oromia Region, Ethiopia | public university registries |
 
-## Demo sign-in (Gmail + password)
-Every role signs in with a Gmail and a password. The demo accounts are listed under the sign-in form (click one to fill the form):
+## Accounts and who can do what
+There are no built-in or sample accounts. The first administrator is created with `npm run create-admin`. Every account signs in with a **Gmail address and password**.
 
-| Role | Gmail | Password |
-|---|---|---|
-| Student | mekdes@gmail.com | `Student@2026` |
-| Staff | tigist@gmail.com | `Staff@2026#` |
-| Administrator | abebe@gmail.com | `Admin@2026#` |
-| Technician | samuel@gmail.com | `Tech@2026#` |
-| Management | hana@gmail.com | `Manager@2026` |
-| *Pending student (to try approval)* | dawit@gmail.com | `Dawit@2026#` |
+| How the account is created | Result |
+|---|---|
+| Student or Staff registers on the Hero page | `Pending` until an administrator approves it |
+| Administrator adds a student on the **Students** page | Approved immediately; the student **must set their own password at first sign-in** |
+| Administrator imports a **CSV / Excel** file (**Bulk Student Import**) | Every row goes into the student directory; every row **with a Gmail** also becomes an approved student account. No Password cell → a strong temporary password is generated and shown once (downloadable CSV) |
+| Administrator adds a technician on the **Technicians** page | Approved immediately; the technician **must set their own password at first sign-in** |
 
-Demo data lives in memory: **reloading the page resets it** (registrations, new technicians, requests). Navigate inside the app instead of refreshing.
-Remove the demo list for production: `SHOW_DEMO_CREDENTIALS = false` in `js/config/constants.js`.
+### Passwords chosen by the administrator must be changed
+A password that the administrator (the Head) typed, generated, imported or reset is only a **temporary password**. When that person signs in, the only screen they get is **“Set your own password”**
+(temporary password, new password, confirm). Until it is changed the **server refuses every other request** (`403 password_change_required`), so the dashboard cannot be reached even by calling the API directly.
+After the change all other sign-ins of that account end and the temporary password stops working. People who registered themselves chose their own password and are not asked. Endpoint: `POST /api/auth/change-password`.
+
+The administrator can reset passwords (students and technicians), suspend/restore and **delete students and technicians**.
+Deleting removes the account, its sign-ins, draft, notifications and profile picture; the requests they filed or finished stay in the records.
+A technician with unfinished requests cannot be deleted until the work is reassigned.
+
+**Bulk file columns:** `ID, First Name, Middle Name, Last Name, Department, Year` (required) and `Email, Password` (optional). Header spellings such as `Student ID`, `First name` or `Gmail` are understood.
+Excel files must be `.xlsx` (first sheet); save older `.xls` files as `.xlsx`. Up to 1000 students per file. See `samples/student-directory.csv`.
 
 ## Screens
 | Signed out | Signed in |
@@ -69,6 +125,9 @@ Remove the demo list for production: `SHOW_DEMO_CREDENTIALS = false` in `js/conf
 * **Registration review:** a self-registered account stays *Pending* (cannot sign in). When the administrator approves or rejects it, the row leaves the list immediately; a rejected person sees the reason at sign-in.
 * **Technicians** are created only by the administrator (full name, Gmail, password; a strong password can be generated and copied once). They can be suspended/restored and have their password reset.
 * **Photos:** photos attached by the reporter are visible to the administrator, the assigned technician and the reporter (not Management). Click a thumbnail for the full-size photo.
+  All pictures (profile, report, completion proof) are stored **in MongoDB** (collection `storedfiles`).
+  **To save database space, a request's pictures are deleted automatically as soon as the reporter has sent feedback AND the administrator has verified the work and closed the request** (in either order).
+  The request, its history and the feedback stay; the detail page says the photos were deleted.
 * **Notifications** (each user sees only their own; the bell and sidebar badges update every 20 s and on actions):
 
 | Event | Who is notified |
@@ -82,46 +141,48 @@ Remove the demo list for production: `SHOW_DEMO_CREDENTIALS = false` in `js/conf
 
 ## Project structure
 ```
-index.html            entry page (loads css/*, js/main.js)
-html/                 HTML templates fetched at runtime
-  landing.html          hero / information page (menu, sections and the only footer)
-  auth.html             sign-in + registration templates
-  app-shell.html        signed-in layout (sidebar, top bar; no footer)
-css/
-  base.css              design tokens, typography
-  layout.css            sidebar, top bar, page layout
-  components.css        cards, tables, badges, forms, timeline, drafts…
-  auth.css              sign-in / register screens
-  landing.css           hero page, its menu highlight and footer
-js/
-  main.js               entry point
-  core/                 router, events, actions, templates, shell, session state
-  config/               constants and per-role navigation menus
-  services/             api.js (the only door to the server), mock-db.js (fake PHP server), auth.js
-  data/                 demo data + demo accounts (delete for production)
-  utils/                dom helpers, toast/modal, validators
-  components/           small HTML builders (avatar, badges, tables)
-  views/                one file per workspace page (return HTML)
-  features/             behavior grouped by feature (public, requests, admin, …)
-    public/landing-nav.js   Hero page menu highlight
-assets/img/             Wallaga University logo, favicons
-vendor/                 Bootstrap, Bootstrap Icons and fonts (served locally)
-samples/                sample student-directory CSV
-docs/php-integration.md endpoint contract, JSON shapes, notification rules, suggested SQL
+server/                       Node.js backend (ES modules)
+  server.js                     start-up: connect to MongoDB, listen, graceful shutdown
+  app.js                        Express app: security headers, sessions, routes, static website
+  config/                       env.js (.env), db.js (MongoDB), constants.js (roles, limits)
+  models/                       Mongoose models: User, Request, StoredFile (pictures), Notification, Feedback, Draft, DirectoryEntry, Reference, Counter
+  routes/                       auth, users, requests, feedback, notifications, drafts, directory, reference
+  middleware/                   auth (session → user, role guard), csrf, upload, rate limits, error handler
+  services/                     files (photo validation + MongoDB storage), photos (delete pictures after feedback + close), notify (notification rules), passwords, sessions, bootstrapAdmin, requestShape
+  utils/                        ApiError, ids (auto-increment), validators
+  scripts/                      create-admin.js (first administrator)
+public/                       the website (the ONLY folder the server shows to browsers)
+  index.html, html/             entry page and HTML templates fetched at runtime
+  css/, js/, assets/, vendor/   styles, ES-module code, logo/favicons, Bootstrap + fonts
+    js/services/api.js            the only door from the pages to the server
+test/                         automated tests (API rules + the real api.js against the real server)
+docs/                         api-reference.md, mongodb-setup.md
+samples/                      student-import CSV example (works as a template)
+tools/                        build-icon-subset.py (rebuilds the small local icon font)
+.env.example                  settings template (copy to .env)
+render.yaml                   Render Blueprint (free web service)
+vercel.json                   Vercel: serves public/ and forwards /api to Render
 ```
-Rule of thumb: **views** build HTML, **features** attach behavior, **core** connects them.
-To add a button action, add a key to `js/core/actions.js`; to add a page, add a view, register it in
-`views/index.js` and add it to `config/role-menus.js`.
+Frontend rule of thumb: **views** build HTML, **features** attach behavior, **core** connects them. To add a button action, add a key to
+`public/js/core/actions.js`; to add a page, add a view, register it in `views/index.js` and add it to `config/role-menus.js`.
 
-## Business rules
-- **Student ID:** `WU` followed by exactly 7 digits (e.g. `WU1234567`); lowercase input is upper-cased. The same rule applies to the directory CSV import. Pattern lives in `js/utils/validators.js`.
-- **Password:** 10–15 characters with upper and lowercase letters, a number and a symbol (`maxlength` is also enforced on the inputs).
+## Business rules (enforced on the server; the browser repeats them only for convenience)
+- **Student ID:** `WU` followed by exactly 7 digits (e.g. `WU1234567`); lowercase input is upper-cased. Same rule for the directory CSV import.
+- **Password:** 10–15 characters with upper and lowercase letters, a number and a symbol. Passwords set by the administrator are temporary and must be replaced at first sign-in.
 - **Gmail:** registration requires a personal `@gmail.com` address and administrator approval. Technician accounts also use Gmail.
-- **Photos:** JPG, PNG or WEBP only (SVG is refused because it can carry scripts), 5 MB each, up to 5 per request.
-- **Drafts:** when a Student/Staff member leaves the request form with unsaved details (Cancel, sidebar link, sign out, browser back) WUfix asks *Save as draft / Don't save / Keep editing*. One draft is kept per user; it is restored on **Submit Request** and listed on **My Requests**. Photos are not stored in drafts.
+- **Passwords:** hashed with scrypt (older bcrypt hashes keep working and are upgraded at the next sign-in).
+- **Photos:** JPG, PNG or WEBP only, checked by file content (SVG/GIF/fake extensions are refused), 5 MB each, up to 5 per request; profile picture 3 MB. Stored in MongoDB; a request's pictures are deleted after feedback + closing.
+  The free Atlas cluster holds 512 MB, so this clean-up keeps it from filling up.
+- **Drafts:** one unsent request per Student/Staff member (without photos), restored on **Submit Request** and listed on **My Requests**.
+- **Visibility:** reporters see only their requests, technicians only assigned ones, Management sees all requests but never photos, administrators see everything.
 
-## Connecting the PHP backend
-Set `USE_MOCK_DATA = false` in `js/services/api.js`. The complete endpoint list, request/response shapes, permission rules,
-upload rules and notification rules are in **[docs/php-integration.md](docs/php-integration.md)**. Highlights: identity comes from the PHP session,
-never from the browser; files go by `POST multipart`; notifications are created on the server; the server must authenticate,
-authorize, validate and scan every request and upload (the frontend checks are only for usability).
+## Security summary
+HttpOnly + SameSite session cookie (sessions stored in MongoDB; suspending an account or resetting its password signs the person out at once) ·
+bcrypt password hashes · CSRF protection (custom header + Origin check) · Helmet security headers with a strict Content-Security-Policy ·
+login/registration rate limiting · NoSQL-injection protection (strict input typing + Mongoose `sanitizeFilter`) · pictures kept in the database
+and served only to people allowed to see the request · no personal data or internal file names in API answers.
+Render provides HTTPS; set `NODE_ENV=production`, a long `SESSION_SECRET` and `TRUST_PROXY=1` (the Blueprint does this). Administrator-chosen passwords are forced to be changed at first sign-in.
+
+## Documentation
+* **[docs/api-reference.md](docs/api-reference.md)** — every endpoint, JSON shape, permission, upload and notification rule.
+* **[docs/mongodb-setup.md](docs/mongodb-setup.md)** — installing MongoDB or Atlas, the connection string, collections, indexes, backup, deployment.
