@@ -20,12 +20,15 @@ The pages never call the server directly: everything goes through **`public/js/s
 |---|---|---|---|
 | `POST /auth/login` | `{email,password}` | `{user}` | One generic 401 `invalid_credentials` for unknown e-mail **and** wrong password. After a correct password: 403 `account_pending` / `account_rejected` (message includes the reason) / `account_suspended`. Failed attempts are throttled per address + e-mail (429). |
 | `GET /auth/me` | – | `{user}` or 401 | Re-opens a session on page load. |
+| `POST /auth/change-password` | `{current_password,new_password}` | `{user}` | Signed in. Required first when `user.must_change_password` is true (password chosen by an administrator): until then every other call answers 403 `password_change_required`. Errors: 403 `wrong_password`, 422 `same_password` / password policy. Ends the person's other sessions. |
 | `POST /auth/logout` | – | 204 | Destroys the session. |
 | `POST /users/register` | `{role,first_name,middle_name,last_name,email,password,student_id?,department?,year_of_study?}` | user (201) | Public. Role Student or Staff only. Gmail, strong password, unique e-mail and student id. Status `Pending`. Notifies every Administrator. |
 | `GET /users[?status=&role=]` | – | `[user]` | **Administrator only.** `status=Pending&count=1` → `{count}`. `role=Technician&status=Approved&fields=basic` → `[{user_id,full_name,email}]`. Unknown status/role → 422. |
 | `PUT /users/:id/review` | `{decision:"approve"\|"reject",reason?}` | user | Admin only. Atomic: only a `Pending` account, only once (409 `already_reviewed`). Reject needs a reason (≤ 250). |
 | `POST /users/technicians` | `{full_name,email,password}` | user (201) | Admin only. Creates an `Approved` Technician. |
-| `PUT /users/:id/password` | `{password}` | user | Admin only, Technician accounts only. Ends that person's sessions. |
+| `POST /users/students` | `{first_name,middle_name,last_name,email,student_id,department,year_of_study,password}` | user (201) | **Administrator only.** Creates an `Approved` student (same fields as an approved registration). Gmail, student ID, year 1–6 and password policy are enforced; duplicate Gmail → `email_taken`, duplicate ID → `student_id_taken`. |
+| `PUT /users/:id/password` | `{password}` | user | Admin only; **Technician and Student** accounts. Ends that person's sessions. |
+| `DELETE /users/:id` | – | 204 | **Administrator only; Student or Technician accounts only** (others → 404). A technician with unfinished requests → 409 `has_active_work`. Removes the account, sessions, draft, notifications and profile picture; requests stay. |
 | `PUT /users/:id/status` | `{account_status:"Approved"\|"Suspended"}` | user | Admin only. Not for administrators or yourself. Suspending ends that person's sessions at once. |
 | `POST /users/photo` | multipart `photo` | user | Own profile picture, JPG/PNG/WEBP ≤ 3 MB. The previous file is deleted. |
 | `GET /users/:id/photo` | – | image | The owner or an administrator. |
@@ -41,9 +44,14 @@ The pages never call the server directly: everything goes through **`public/js/s
 | `PUT /notifications/read-all` | – | `{ok:true}` | Own only. |
 | `PUT /notifications/:id` | – | notification | Own only (404 otherwise). |
 | `GET /drafts` · `PUT /drafts` · `DELETE /drafts` | draft fields | draft / `null` / 204 | Student/Staff; one draft each. Unknown fields are dropped. |
-| `POST /directory` | `{rows:[{ID,"First Name","Middle Name","Last Name",Department,Year}]}` | `{imported}` | Admin only; ≤ 5000 rows; re-importing updates instead of duplicating. |
+| `POST /directory/parse` | multipart `file` (.xlsx, ≤ 5 MB) | `{rows,columns,missing}` | Admin only. Reads the first sheet with the standard column names (aliases accepted). Refuses `.xls`, non-workbooks and zip bombs (`bad_file`). |
+| `POST /directory` | `{rows:[{ID,"First Name","Middle Name","Last Name",Department,Year,Email?,Password?}]}` | `{imported,created,directory_only,skipped[],credentials[]}` | Admin only; ≤ 1000 rows; the whole file is validated first (422 with `Row N: …`). Every row is saved in the directory (re-importing updates it). A row **with `Email`** also creates an Approved student; existing Gmail/ID are skipped with a reason, never overwritten. Without `Password` a strong one is generated and returned **once** in `credentials`. |
 | `GET /reference` | – | `{departments,categories,locations}` | Any signed-in user. Stored in the `references` collection. |
 | `GET /health` | – | `{ok,database}` | Public; 503 when MongoDB is unreachable (use for uptime checks). |
+
+### Passwords
+New passwords are hashed with **scrypt** (`scrypt$N$r$p$salt$hash`, N=32768) on the thread pool. Hashes from earlier versions (bcrypt) still verify and are upgraded at the person's next successful sign-in.
+Generated temporary passwords (bulk import) start with a lighter setting (N=4096; they are ~70 bits of randomness) and are upgraded to the full setting at first sign-in.
 
 ### JSON shapes the UI reads
 ```jsonc
@@ -76,7 +84,7 @@ Notification `type` values: `request_submitted`, `request_assigned`, `request_un
 A failure while creating notifications is logged and never makes the main action fail.
 
 ## Photos
-* Stored in `storage/uploads/` (setting `UPLOAD_DIR`), **outside** `public/`, under random UUID names; the database keeps the display name, type and size.
+* Stored **in MongoDB** (collection `storedfiles`) under random UUID names; the owning document keeps the display name, type and size. Deleted when the request is Closed and the reporter has sent feedback.
 * Type is decided by the file's **content** (JPEG/PNG/WEBP signatures). SVG, GIF, renamed files and empty files are refused with `bad_file`.
 * Photos are served only by the routes above, after the same permission check as the request itself.
 * A request that fails to save leaves no files behind; replaced profile pictures and completion photos are deleted.
