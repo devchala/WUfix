@@ -67,15 +67,15 @@ export function createApp() {
       secret: env.sessionSecret,
       resave: false,
       saveUninitialized: false,
-      rolling: true, // active people stay signed in; idle sessions end after SESSION_HOURS
+      rolling: true, // active people stay signed in; idle sessions end after SESSION_IDLE_MINUTES (and every session after SESSION_HOURS)
       store: MongoStore.create({
         client: mongoose.connection.getClient(),
         collectionName: "sessions",
-        ttl: env.sessionHours * 3600,
+        ttl: env.sessionIdleMinutes * 60,
         stringify: false, // keeps session.userId queryable so suspending an account can end its sessions
         touchAfter: 60,
       }),
-      cookie: { httpOnly: true, sameSite: "lax", secure: env.cookieSecure, maxAge: env.sessionHours * 3600 * 1000 },
+      cookie: { httpOnly: true, sameSite: "lax", secure: env.cookieSecure, maxAge: env.sessionIdleMinutes * 60 * 1000 },
     }),
   );
   api.use(loadUser);

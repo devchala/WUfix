@@ -1,3 +1,4 @@
+import { env } from "../config/env.js";
 import { User } from "../models/index.js";
 import { fail } from "../utils/ApiError.js";
 
@@ -8,6 +9,12 @@ import { fail } from "../utils/ApiError.js";
 export async function loadUser(req, _res, next) {
   const userId = req.session?.userId;
   if (userId === undefined || userId === null) return next();
+  // A sign-in never lasts longer than SESSION_HOURS, however active the person is (a stolen or forgotten session cannot live forever).
+  if (req.session.startedAt && Date.now() - req.session.startedAt > env.sessionHours * 3600 * 1000) {
+    await new Promise((resolve) => req.session.destroy(resolve));
+    req._sessionExpired = true;
+    return next();
+  }
   const user = await User.findOne({ user_id: Number(userId) });
   if (user && user.account_status === "Approved") {
     req.user = user;
@@ -19,6 +26,7 @@ export async function loadUser(req, _res, next) {
 
 /** Route guard: signed in, and (optionally) one of the given roles. */
 export const requireUser = (...roles) => (req, _res, next) => {
+  if (!req.user && req._sessionExpired) fail("Your session expired for your security. Please sign in again.", 401, "unauthenticated");
   if (!req.user) fail("Please sign in to continue.", 401, "unauthenticated");
   if (roles.length && !roles.includes(req.user.role)) fail("You do not have permission to do that.", 403, "forbidden");
   next();
