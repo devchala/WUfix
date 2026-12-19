@@ -28,3 +28,5 @@ export async function notifyRole(role, payload) {
   const admins = await User.find({ role, account_status: "Approved" }).select("user_id").lean();
   return insert(admins.map((u) => u.user_id), payload);
 }
+/** Tells the reporter AND every student who reported the same problem (supporters). */
+export const notifyReporters = (request, payload) => insert([request.reporter_id, ...(request.supporters ?? []).map((s) => s.user_id)], payload);
