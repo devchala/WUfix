@@ -4,7 +4,7 @@ import { Draft } from "../models/index.js";
 import { text } from "../utils/validators.js";
 
 const router = Router();
-router.use(requireUser("Student", "Staff"));
+router.use(requireUser("Student"));
 
 const shape = (d) => ({
   user_id: d.user_id, category: d.category, location: d.location, priority: d.priority, description: d.description,

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ACCOUNT_STATUSES, ROLES } from "../config/constants.js";
+import { ACCOUNT_STATUSES, OFFICER_ROLE, ROLES } from "../config/constants.js";
 
 // A field called "type" must be declared as { type: { type: String } }, otherwise Mongoose reads it as the field's own type.
 const photoSchema = new mongoose.Schema({ file: String, type: { type: String }, size: Number, updated_at: Date }, { _id: false });
@@ -32,6 +32,8 @@ const userSchema = new mongoose.Schema(
 // Admin lists filter by role (sorted by id) or by status (counts, pending list): these two indexes serve all of them.
 userSchema.index({ role: 1, user_id: 1 });
 userSchema.index({ account_status: 1, role: 1 });
+// There can only ever be ONE Student Services Officer account.
+userSchema.index({ role: 1 }, { unique: true, partialFilterExpression: { role: OFFICER_ROLE }, name: "single_officer" });
 
 // Student IDs are unique, but only among accounts that have one (staff/technicians have none).
 userSchema.index({ student_id: 1 }, { unique: true, partialFilterExpression: { student_id: { $type: "string" } } });

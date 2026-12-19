@@ -1,6 +1,6 @@
 import { Router } from "express";
 import mongoose from "mongoose";
-import { ACCOUNT_STATUSES, FINISHED_STATUSES, LIMITS, REPORTER_ROLES, ROLES } from "../config/constants.js";
+import { ACCOUNT_STATUSES, FINISHED_STATUSES, LIMITS, OFFICER_ROLE, REPORTER_ROLES, ROLES } from "../config/constants.js";
 import { requireUser } from "../middleware/auth.js";
 import { registerLimiter } from "../middleware/rateLimits.js";
 import { profilePhoto } from "../middleware/upload.js";
@@ -28,11 +28,11 @@ function rethrowDuplicate(error) {
   fail("An account with this Gmail address already exists.", 409, "email_taken");
 }
 
-/** POST /api/users/register — public self-registration (Student or Staff); the account stays Pending. */
+/** POST /api/users/register — public self-registration (students only); the account stays Pending. */
 router.post("/register", registerLimiter(), async (req, res) => {
   const data = req.body ?? {};
-  const role = typeof data.role === "string" ? data.role : "";
-  if (!REPORTER_ROLES.includes(role)) fail("Choose Student or Staff as the account type.", 422);
+  const role = typeof data.role === "string" && data.role ? data.role : "Student";
+  if (!REPORTER_ROLES.includes(role)) fail("Only students can register for now.", 422);
 
   const first = normalizeName(text(data.first_name, 100)), middle = normalizeName(text(data.middle_name, 100)), last = normalizeName(text(data.last_name, 100));
   if (![first, middle, last].every(isValidPersonName)) fail("Enter your first, middle and last name using letters only.", 422);
@@ -82,8 +82,10 @@ router.post("/register", registerLimiter(), async (req, res) => {
  *   ?status=Pending&count=1        → { count }
  *   ?role=Technician&status=Approved&fields=basic → [{ user_id, full_name, email }]
  */
-router.get("/", requireUser("Administrator"), async (req, res) => {
+router.get("/", requireUser("Administrator", OFFICER_ROLE), async (req, res) => {
   const { status, role, count, fields } = req.query;
+  // The Student Services Officer only needs the list of active technicians (to assign requests); everything else is for the Administrator.
+  if (req.user.role === OFFICER_ROLE && !(role === "Technician" && fields === "basic")) fail("You do not have permission to do that.", 403, "forbidden");
   const filter = {};
   if (status !== undefined) {
     if (typeof status !== "string" || !ACCOUNT_STATUSES.includes(status)) fail("Unknown account status.", 422);
@@ -98,7 +100,14 @@ router.get("/", requireUser("Administrator"), async (req, res) => {
   // lean(): plain objects straight from MongoDB (no document hydration) — much faster for lists of thousands of students.
   const users = await User.find(filter).select("-password_hash").sort({ user_id: 1 }).lean();
   if (fields === "basic") return res.json(users.map((u) => ({ user_id: u.user_id, full_name: u.full_name, email: u.email })));
-  res.json(users.map(toPublicUser));
+  // How much unfinished work each person still has (the Administrator no longer reads open requests, only completed ones).
+  const open = await Request.aggregate([
+    { $match: { status: { $nin: FINISHED_STATUSES } } },
+    { $facet: { jobs: [{ $match: { technician_id: { $ne: null } } }, { $group: { _id: "$technician_id", n: { $sum: 1 } } }], filed: [{ $group: { _id: "$reporter_id", n: { $sum: 1 } } }] } },
+  ]);
+  const jobs = new Map((open[0]?.jobs ?? []).map((x) => [x._id, x.n]));
+  const filed = new Map((open[0]?.filed ?? []).map((x) => [x._id, x.n]));
+  res.json(users.map((u) => ({ ...toPublicUser(u), open_jobs: jobs.get(u.user_id) ?? 0, open_filed: filed.get(u.user_id) ?? 0 })));
 });
 
 /** PUT /api/users/:id/review  { decision: "approve" | "reject", reason? } */
@@ -148,6 +157,29 @@ router.post("/technicians", requireUser("Administrator"), async (req, res) => {
   res.status(201).json(user.toPublic());
 });
 
+/** POST /api/users/officer  { full_name, email, password } — the Administrator creates THE Student Services Officer account (only one can exist). */
+router.post("/officer", requireUser("Administrator"), async (req, res) => {
+  const name = normalizeName(text(req.body?.full_name, 100));
+  if (!isValidPersonName(name)) fail("Enter the officer's full name using letters only.", 422);
+  const email = normalizeEmail(text(req.body?.email, 200));
+  if (!isGmail(email)) fail("Use a Gmail address ending in @gmail.com.", 422);
+  if (!isStrongPassword(req.body?.password)) fail(PASSWORD_MESSAGE, 422);
+  if (await User.exists({ role: OFFICER_ROLE })) fail("A Student Services Officer account already exists. Reset its password, or delete it first to create another.", 409, "officer_exists");
+  if (await User.exists({ email })) fail("An account with this Gmail address already exists.", 409, "email_taken");
+
+  let user;
+  try {
+    user = await User.create({
+      user_id: await nextSeq("user"), full_name: name, email, role: OFFICER_ROLE, account_status: "Approved",
+      password_hash: await hashPassword(req.body.password), must_change_password: true, created_by: req.user.user_id,
+    });
+  } catch (error) {
+    if (error?.code === 11000 && error.keyPattern?.role) fail("A Student Services Officer account already exists.", 409, "officer_exists");
+    rethrowDuplicate(error);
+  }
+  res.status(201).json(user.toPublic());
+});
+
 /** POST /api/users/students  { first_name, middle_name, last_name, email, student_id, department, year_of_study, password } — administrator adds one student. */
 router.post("/students", requireUser("Administrator"), async (req, res) => {
   const fields = parseStudentFields(req.body);
@@ -187,11 +219,11 @@ router.get("/:id/photo", requireUser(), async (req, res) => {
   await sendStoredImage(res, user.profile_photo.file);
 });
 
-/** PUT /api/users/:id/password  { password } — administrator resets a technician's or a student's password. */
+/** PUT /api/users/:id/password  { password } — administrator resets a technician's, student's or officer's password. */
 router.put("/:id/password", requireUser("Administrator"), async (req, res) => {
   const id = idParam(req.params.id, "Account not found.");
   const user = await User.findOne({ user_id: id });
-  if (!user || !["Technician", "Student"].includes(user.role)) fail("Account not found.", 404, "not_found");
+  if (!user || !["Technician", "Student", OFFICER_ROLE].includes(user.role)) fail("Account not found.", 404, "not_found");
   if (!isStrongPassword(req.body?.password)) fail(PASSWORD_MESSAGE, 422);
   user.password_hash = await hashPassword(req.body.password);
   user.must_change_password = true; // the administrator knows this password, so the person must replace it at the next sign-in
@@ -216,14 +248,14 @@ router.put("/:id/status", requireUser("Administrator"), async (req, res) => {
 });
 
 /**
- * DELETE /api/users/:id — administrator deletes a STUDENT or a TECHNICIAN account (204).
+ * DELETE /api/users/:id — administrator deletes a STUDENT, TECHNICIAN or OFFICER account (204).
  * Their requests stay in the records (with the name they were filed under). The person's sign-ins, draft, notifications and
  * profile picture are removed. A technician who still has unfinished work cannot be deleted until it is reassigned.
  */
 router.delete("/:id", requireUser("Administrator"), async (req, res) => {
   const id = idParam(req.params.id, "Account not found.");
   const user = await User.findOne({ user_id: id });
-  if (!user || !["Student", "Technician"].includes(user.role)) fail("Account not found.", 404, "not_found");
+  if (!user || !["Student", "Technician", OFFICER_ROLE].includes(user.role)) fail("Account not found.", 404, "not_found");
 
   if (user.role === "Technician") {
     const open = await Request.countDocuments({ technician_id: id, status: mongoose.trusted({ $nin: FINISHED_STATUSES }) });
