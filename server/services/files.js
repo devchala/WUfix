@@ -13,6 +13,9 @@ const TYPES = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
+  "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
+  "video/webm": ".webm",
 };
 
 /** Returns "image/jpeg" | "image/png" | "image/webp" for real images of those formats, otherwise null (SVG, GIF … are refused). */
@@ -24,7 +27,15 @@ export function detectImageType(buffer) {
   return null;
 }
 
-const STORED_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+/** Returns "video/mp4" | "video/quicktime" | "video/webm" for real videos of those formats, otherwise null. */
+export function detectVideoType(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 16) return null;
+  if (buffer.subarray(4, 8).toString("latin1") === "ftyp") return buffer.subarray(8, 12).toString("latin1") === "qt  " ? "video/quicktime" : "video/mp4";
+  if (buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3) return "video/webm";
+  return null;
+}
+
+const STORED_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|mp4|mov|webm)$/;
 export const isStoredName = (name) => STORED_NAME.test(String(name));
 
 /** Keeps only a plain, short, printable file name for display. */
@@ -42,6 +53,17 @@ export async function saveImage(file, { label = "Image", maxBytes }) {
   const stored = `${crypto.randomUUID()}${TYPES[type]}`;
   await StoredFile.create({ _id: stored, type, size: file.size, data: file.buffer });
   return { file: stored, name: cleanOriginalName(file.originalname), type, size: file.size };
+}
+
+/** Validates one uploaded video (multer memory file), stores it in MongoDB and returns what to keep on the request. */
+export async function saveVideo(file, { label = "Video", maxBytes }) {
+  const type = detectVideoType(file?.buffer);
+  if (!type) fail(`${label}: only MP4, MOV or WEBM videos are accepted.`, 422, "bad_file");
+  if (file.size > maxBytes) fail(`${label}: the video is larger than ${Math.round(maxBytes / 1024 / 1024)} MB. Record a shorter clip (about 10 seconds).`, 422, "bad_file");
+
+  const stored = `${crypto.randomUUID()}${TYPES[type]}`;
+  await StoredFile.create({ _id: stored, type, size: file.size, data: file.buffer });
+  return { file: stored, name: cleanOriginalName(file.originalname, "video"), type, size: file.size };
 }
 
 /** Reads one stored picture: { data: Buffer, type } or null when it does not exist (any more). */
