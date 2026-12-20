@@ -62,7 +62,7 @@ export const fileForm = (fields, files = []) => {
   return form;
 };
 
-export const PASSWORDS = { admin: "Admin@2026#", tech: "Tech@2026#", mgmt: "Manager@2026", student: "Student@2026", staff: "Staff@2026#" };
+export const PASSWORDS = { admin: "Admin@2026#", tech: "Tech@2026#", mgmt: "Manager@2026", student: "Student@2026", staff: "Staff@2026#", officer: "Officer@2026#" };
 
 /** Creates approved accounts straight in the database (the fast path for tests that are not about registration). */
 export async function makeUser(role, email, password, extra = {}) {

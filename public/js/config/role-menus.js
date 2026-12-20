@@ -11,10 +11,9 @@ export const roleMenus = {
     ["ACCOUNT", "notifications", "bell", "Notifications"],
     ["ACCOUNT", "profile", "person", "My Profile"],
   ],
-  Staff: [
+  "Student Services Officer": [
     ["OVERVIEW", "dashboard", "speedometer2", "Dashboard"],
-    ["WORKSPACE", "new-request", "plus-circle", "Submit Request"],
-    ["WORKSPACE", "requests", "clipboard2-check", "My Requests"],
+    ["OPERATIONS", "requests", "clipboard2-check", "All Requests"],
     ["ACCOUNT", "notifications", "bell", "Notifications"],
     ["ACCOUNT", "profile", "person", "My Profile"],
   ],
@@ -27,7 +26,7 @@ export const roleMenus = {
       "file-earmark-spreadsheet",
       "Bulk Student Import",
     ],
-    ["OPERATIONS", "requests", "clipboard2-check", "All Requests"],
+    ["REPORTS", "requests", "clipboard2-check", "Completed Reports"],
     ["OPERATIONS", "technicians", "person-gear", "Technicians"],
     ["OPERATIONS", "students", "mortarboard", "Students"],
     ["OPERATIONS", "management", "sliders", "Users & Reference Data"],

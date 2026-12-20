@@ -83,6 +83,32 @@ export function wireTechnicianForm() {
   validate();
 }
 
+/** Administrator: create THE Student Services Officer account (one only). */
+export function wireOfficerForm() {
+  const form = $("#officerForm");
+  if (!form) return;
+  const { full_name: name, email, password } = form.elements;
+  $("#officerGenerate").addEventListener("click", () => fillGenerated(password));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const payload = { full_name: normalizeName(name.value), email: normalizeEmail(email.value), password: password.value };
+    if (!isValidPersonName(payload.full_name)) return toast("Enter the officer's full name using letters only.", "danger");
+    if (!isGmail(payload.email)) return toast("Use a Gmail address ending in @gmail.com.", "danger");
+    if (!isStrongPassword(payload.password)) return toast("The password needs 10–15 characters with upper and lowercase letters, a number and a symbol. Use “Generate”.", "danger");
+    const submit = $("#officerSubmit");
+    submit.disabled = true;
+    try {
+      await api.createOfficer(payload);
+    } catch (error) {
+      submit.disabled = false;
+      return toast(error?.message || "The account could not be created.", "danger");
+    }
+    toast(`${payload.full_name} can now sign in as the Student Services Officer.`);
+    await render("management");
+    showCredentials({ title: "Student Services Officer account created", name: payload.full_name, email: payload.email, password: payload.password });
+  });
+}
+
 /* ---- Reset password ------------------------------------------------------------- */
 
 export function resetTechnicianPassword(id, el) {

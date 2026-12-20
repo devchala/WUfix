@@ -2,18 +2,20 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { Feedback, Notification, Request, StoredFile, User, PASSWORDS, client, fileForm, jpeg, makeUser, png, startServer, svg } from "./helpers.js";
 
-let app, admin, tech, mgmt, student, staff;
+let app, admin, officer, tech, mgmt, student, staff; // "staff" is a SECOND student (used to prove one student cannot see another's requests)
 
 before(async () => {
   app = await startServer();
   await makeUser("Administrator", "admin@gmail.com", PASSWORDS.admin, { full_name: "Abebe Tadesse" });
+  await makeUser("Student Services Officer", "officer@gmail.com", PASSWORDS.officer, { full_name: "Selam Mamo" });
   await makeUser("Technician", "tech@gmail.com", PASSWORDS.tech, { full_name: "Samuel Gemechu" });
   await makeUser("Technician", "tech2@gmail.com", PASSWORDS.tech, { full_name: "Lensa Tolera" });
   await makeUser("Management", "mgmt@gmail.com", PASSWORDS.mgmt, { full_name: "Hana Worku" });
   await makeUser("Student", "student@gmail.com", PASSWORDS.student, { full_name: "Mekdes Bekele", student_id: "WU1021001", department: "Computer Science", year_of_study: 3 });
-  await makeUser("Staff", "staff@gmail.com", PASSWORDS.staff, { full_name: "Tigist Alemu" });
+  await makeUser("Student", "staff@gmail.com", PASSWORDS.staff, { full_name: "Tigist Alemu", student_id: "WU1021002", department: "Computer Science", year_of_study: 2 });
   const signIn = async (email, pw) => { const c = client(app.base); const r = await c.login(email, pw); assert.equal(r.status, 200, `${email}: ${JSON.stringify(r.body)}`); return c; };
   admin = await signIn("admin@gmail.com", PASSWORDS.admin);
+  officer = await signIn("officer@gmail.com", PASSWORDS.officer);
   tech = await signIn("tech@gmail.com", PASSWORDS.tech);
   mgmt = await signIn("mgmt@gmail.com", PASSWORDS.mgmt);
   student = await signIn("student@gmail.com", PASSWORDS.student);
@@ -127,10 +129,9 @@ describe("registration and approval", () => {
     assert.equal(codeOf(r), "account_rejected");
     assert.match(r.body.error.message, /ID not in directory/);
   });
-  it("registers Staff without student fields", async () => {
+  it("no longer accepts Staff registrations (students only for now)", async () => {
     const r = await client(app.base).post("/api/users/register", { json: { role: "Staff", first_name: "Hanna", middle_name: "T", last_name: "Bekele", email: "hanna@gmail.com", password: "Staff@2026#x", student_id: "WU9999999" } });
-    assert.equal(r.status, 201);
-    assert.equal(r.body.student_id, null);
+    assert.equal(r.status, 422);
   });
 });
 
@@ -162,12 +163,12 @@ describe("technician management", () => {
     await admin.put(`/api/users/${made.body.user_id}/status`, { json: { account_status: "Approved" } });
     assert.equal((await client(app.base).login("lensa2@gmail.com", "New@Pass2026")).status, 200);
   });
-  it("never lets administrators be suspended or staff/administrator passwords be reset this way", async () => {
+  it("never lets administrators be suspended or administrator/management passwords be reset this way", async () => {
     const adminRow = await User.findOne({ email: "admin@gmail.com" });
     assert.equal((await admin.put(`/api/users/${adminRow.user_id}/status`, { json: { account_status: "Suspended" } })).status, 403);
     assert.equal((await admin.put(`/api/users/${adminRow.user_id}/password`, { json: { password: "New@Pass2026" } })).status, 404);
-    const staffRow = await User.findOne({ email: "staff@gmail.com" });
-    assert.equal((await admin.put(`/api/users/${staffRow.user_id}/password`, { json: { password: "New@Pass2026" } })).status, 404);
+    const mgmtRow = await User.findOne({ email: "mgmt@gmail.com" });
+    assert.equal((await admin.put(`/api/users/${mgmtRow.user_id}/password`, { json: { password: "New@Pass2026" } })).status, 404, "management accounts are not reset here");
   });
 
 });
@@ -229,7 +230,7 @@ describe("maintenance request life cycle", () => {
     assert.equal(mg.status, 200);
     assert.equal(mg.body.images, undefined, "management never receives photos");
     assert.equal((await mgmt.get(detail.body.images[0].url)).status, 404);
-    assert.equal((await admin.get(detail.body.images[0].url)).status, 200);
+    assert.equal((await officer.get(detail.body.images[0].url)).status, 200);
     assert.equal((await student.get(`/api/requests/${requestId}/files/..%2F..%2Fpackage.json`)).status, 404);
     assert.equal((await student.get("/api/requests/abc")).status, 404);
   });
@@ -238,18 +239,18 @@ describe("maintenance request life cycle", () => {
     techId = (await User.findOne({ email: "tech@gmail.com" })).user_id;
     tech2Id = (await User.findOne({ email: "tech2@gmail.com" })).user_id;
     assert.equal((await student.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "High" } })).status, 403);
-    assert.equal((await admin.put(`/api/requests/${requestId}/assign`, { json: { technician_id: 999, priority: "High" } })).status, 422);
-    assert.equal((await admin.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Nope" } })).status, 422);
-    const a = await admin.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Urgent" } });
+    assert.equal((await officer.put(`/api/requests/${requestId}/assign`, { json: { technician_id: 999, priority: "High" } })).status, 422);
+    assert.equal((await officer.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Nope" } })).status, 422);
+    const a = await officer.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Urgent" } });
     assert.equal(a.body.status, "Assigned");
     assert.equal(a.body.technician, "Samuel Gemechu");
-    assert.equal(codeOf(await admin.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Urgent" } })), "unchanged");
-    await admin.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Low" } });
+    assert.equal(codeOf(await officer.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Urgent" } })), "unchanged");
+    await officer.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Low" } });
     assert.equal(await Notification.countDocuments({ recipient_id: techId, type: "request_updated" }), 1);
-    await admin.put(`/api/requests/${requestId}/assign`, { json: { technician_id: tech2Id, priority: "Low" } });
+    await officer.put(`/api/requests/${requestId}/assign`, { json: { technician_id: tech2Id, priority: "Low" } });
     assert.equal(await Notification.countDocuments({ recipient_id: techId, type: "request_unassigned" }), 1);
     assert.equal(await Notification.countDocuments({ recipient_id: tech2Id, type: "request_assigned" }), 1);
-    await admin.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Low" } });
+    await officer.put(`/api/requests/${requestId}/assign`, { json: { technician_id: techId, priority: "Low" } });
     const student_notes = (await student.get("/api/notifications")).body.filter((n) => n.type === "status_changed");
     assert.ok(student_notes.length >= 2);
     assert.ok(student_notes[0].message.includes("Samuel Gemechu"));
@@ -274,7 +275,7 @@ describe("maintenance request life cycle", () => {
     assert.equal((await tech.get(`/api/requests/${requestId}`)).body.resolution_proof.name, "after.jpg");
     assert.equal(await Notification.countDocuments({ type: "request_resolved", request_id: requestId }), 3, "reporter + 2 administrators");
     assert.equal(codeOf(await tech.post(`/api/requests/${requestId}/resolution`, { form: fileForm({ status: "In Progress" }) })), "bad_state");
-    assert.equal(codeOf(await admin.put(`/api/requests/${requestId}/assign`, { json: { technician_id: tech2Id, priority: "Low" } })), "bad_state");
+    assert.equal(codeOf(await officer.put(`/api/requests/${requestId}/assign`, { json: { technician_id: tech2Id, priority: "Low" } })), "bad_state");
     const proofUrl = (await student.get(`/api/requests/${requestId}`)).body.resolution_proof.url;
     assert.equal((await student.get(proofUrl)).headers.get("content-type"), "image/jpeg");
   });
@@ -291,20 +292,20 @@ describe("maintenance request life cycle", () => {
 
   it("closes a request (admin only) and notifies the reporter", async () => {
     assert.equal((await tech.put(`/api/requests/${requestId}/close`)).status, 403);
-    const before = (await admin.get(`/api/requests/${requestId}`)).body;
+    const before = (await officer.get(`/api/requests/${requestId}`)).body;
     const photoUrls = [...before.images.map((i) => i.url), before.resolution_proof.url];
-    assert.equal((await admin.get(photoUrls[0])).status, 200, "the pictures exist until the request is closed");
-    const closed = await admin.put(`/api/requests/${requestId}/close`);
+    assert.equal((await officer.get(photoUrls[0])).status, 200, "the pictures exist until the request is closed");
+    const closed = await officer.put(`/api/requests/${requestId}/close`);
     assert.equal(closed.body.status, "Closed");
-    assert.equal(codeOf(await admin.put(`/api/requests/${requestId}/close`)), "bad_state");
+    assert.equal(codeOf(await officer.put(`/api/requests/${requestId}/close`)), "bad_state");
     assert.equal(await Notification.countDocuments({ type: "request_closed", request_id: requestId }), 1);
-    const history = (await admin.get(`/api/requests/${requestId}`)).body.history.map((h) => h.status);
+    const history = (await officer.get(`/api/requests/${requestId}`)).body.history.map((h) => h.status);
     assert.deepEqual(history, ["Submitted", "Assigned", "Assigned", "Assigned", "Assigned", "In Progress", "Resolved", "Closed"].slice(0, history.length));
     assert.equal(history.at(-1), "Closed");
   });
 
   it("deletes the pictures once the request is closed AND the reporter has sent feedback", async () => {
-    const detail = (await admin.get(`/api/requests/${requestId}`)).body;
+    const detail = (await officer.get(`/api/requests/${requestId}`)).body;
     assert.deepEqual(detail.images, [], "reporter photos are gone");
     assert.equal(detail.resolution_proof, undefined, "the completion photo is gone");
     assert.equal(detail.photos_removed, true);

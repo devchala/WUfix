@@ -2,6 +2,7 @@
 import { auth } from "../../services/auth.js";
 import { showPublic } from "../../core/router.js";
 import { stopNotificationPolling } from "../../core/shell.js";
+import { stopIdleGuard } from "../shared/idle-guard.js";
 import { session } from "../../core/state.js";
 import { $ } from "../../utils/dom.js";
 import { hideModal, modal, toast } from "../../utils/ui.js";
@@ -9,6 +10,7 @@ import { hideModal, modal, toast } from "../../utils/ui.js";
 /** Forgets everything about the signed-in user in the browser. */
 export function resetClientSession() {
   stopNotificationPolling();
+  stopIdleGuard();
   session.user = null;
   session.selectedFiles = [];
   session.formBaseline = "";

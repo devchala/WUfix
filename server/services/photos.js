@@ -14,12 +14,12 @@ export async function purgeRequestPhotosIfDone(requestId) {
     if (!request || request.status !== "Closed") return false;
     if (!(await Feedback.exists({ request_id: requestId }))) return false;
 
-    const files = [...(request.images ?? []), request.resolution_proof].filter((f) => f?.file).map((f) => f.file);
+    const files = [...(request.images ?? []), request.resolution_proof, request.video, request.resolution_video].filter((f) => f?.file).map((f) => f.file);
     if (!files.length) return false;
 
     await Request.updateOne(
       { request_id: requestId },
-      { $set: { images: [], photos_removed_at: new Date() }, $unset: { resolution_proof: 1 } },
+      { $set: { images: [], photos_removed_at: new Date() }, $unset: { resolution_proof: 1, video: 1, resolution_video: 1 } },
     );
     await removeStored(...files);
     return true;

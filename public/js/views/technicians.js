@@ -35,12 +35,11 @@ const form = () => `
   </form>`;
 
 export async function techniciansView() {
-  const [technicians, requests] = await Promise.all([api.listUsers({ role: "Technician" }), api.listRequests()]);
-  const openJobs = (id) => requests.filter((r) => r.technician_id === id && !FINISHED_STATUSES.includes(r.status)).length;
+  const technicians = await api.listUsers({ role: "Technician" });
   const active = technicians.filter((t) => t.account_status === "Approved").length;
 
   const rows = technicians.map((t) => {
-    const open = openJobs(t.user_id);
+    const open = t.open_jobs || 0; // unfinished work, counted by the server
     const suspended = t.account_status === "Suspended";
     return `
     <tr>

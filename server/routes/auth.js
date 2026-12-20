@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { SESSION_COOKIE } from "../config/constants.js";
+import { env } from "../config/env.js";
 import { loginPerAccount, loginPerAddress, passwordChangeLimiter } from "../middleware/rateLimits.js";
 import { requireUser } from "../middleware/auth.js";
 import { User } from "../models/index.js";
@@ -39,8 +40,16 @@ router.post("/login", loginPerAddress(), loginPerAccount(), async (req, res) => 
 
   await regenerate(req); // a fresh session id on every sign-in (prevents session fixation)
   req.session.userId = user.user_id;
+  req.session.startedAt = Date.now(); // absolute limit: see loadUser
   await save(req);
   res.json({ user: user.toPublic() });
+});
+
+/** GET /api/auth/contact → { email } — where a person who forgot their password writes to (public: it is shown on the sign-in page). */
+router.get("/contact", async (_req, res) => {
+  let email = env.supportEmail;
+  if (!email) email = (await User.findOne({ role: "Administrator", account_status: "Approved" }).sort({ user_id: 1 }).select("email").lean())?.email ?? "";
+  res.json({ email });
 });
 
 /** GET /api/auth/me → { user } or 401 (used when the page loads to re-open a session). */
@@ -68,6 +77,7 @@ router.post("/change-password", requireUser(), passwordChangeLimiter(), async (r
   await endSessionsOf(user.user_id); // old sign-ins (and anyone who learned the temporary password) are signed out
   await regenerate(req);
   req.session.userId = user.user_id;
+  req.session.startedAt = Date.now();
   await save(req);
   res.json({ user: user.toPublic() });
 });

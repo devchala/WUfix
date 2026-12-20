@@ -24,7 +24,13 @@ const requestSchema = new mongoose.Schema(
     technician: { type: String, default: null },
     images: { type: [fileSchema], default: [] },
     resolution_notes: String,
+    video: { type: fileSchema, default: undefined }, // optional short video from the reporter
     resolution_proof: { type: fileSchema, default: undefined },
+    resolution_video: { type: fileSchema, default: undefined }, // optional video of the completed work
+    // Other students who reported the SAME problem at the SAME place follow this request instead of opening a new one.
+    supporters: { type: [new mongoose.Schema({ user_id: Number, name: String, at: { type: Date, default: Date.now } }, { _id: false })], default: [] },
+    duplicate_of: { type: Number, default: null },
+    duplicate_of_reference: { type: String, default: null },
     photos_removed_at: Date, // set when the pictures were deleted after feedback + closing
     history: { type: [historySchema], default: [] },
   },
@@ -34,5 +40,7 @@ const requestSchema = new mongoose.Schema(
 requestSchema.index({ reporter_id: 1, updated_at: -1 });
 requestSchema.index({ technician_id: 1, updated_at: -1 });
 requestSchema.index({ updated_at: -1 });
+requestSchema.index({ category: 1, location: 1, status: 1 }); // "similar open reports" lookups
+requestSchema.index({ "supporters.user_id": 1 });
 
 export const Request = mongoose.model("Request", requestSchema);

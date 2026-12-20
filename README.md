@@ -186,3 +186,13 @@ Render provides HTTPS; set `NODE_ENV=production`, a long `SESSION_SECRET` and `T
 ## Documentation
 * **[docs/api-reference.md](docs/api-reference.md)** — every endpoint, JSON shape, permission, upload and notification rule.
 * **[docs/mongodb-setup.md](docs/mongodb-setup.md)** — installing MongoDB or Atlas, the connection string, collections, indexes, backup, deployment.
+## Version 1.1 (student-centred scope)
+- **Roles:** Student (reports problems), **Student Services Officer** (one account; handles every request: assigns technicians, sets priority/status, closes or rejects), Technician, Administrator (account management only, plus a read-only **Completed Reports** page with a CSV backup) and Management (read-only reports). Staff registration is removed for now. The administrator creates the officer account on *Users & Reference Data*.
+- **Video proof:** one short video (MP4, MOV or WEBM, up to 12 MB) with a report, and a photo and/or video as proof of finished work. Videos are deleted together with the photos after feedback + closing, or when a request is rejected or merged.
+- **Same place, same problem:** while a student fills the form, open reports for the same category and place are shown; "I have the same problem" makes the student *follow* that report (they get every update). The officer sees look-alike reports and can merge a duplicate into the main one.
+- **Problem beyond the technician:** "I cannot fix this problem" sends the request to *Under Review* and notifies the officer and the student at once; the officer reassigns or rejects it with a reason.
+- **Sound:** every new notification plays one 1-second beep (after the first tap on the page, as browsers require).
+- **Security:** idle sign-out after 10 minutes in the browser (with a 60-second warning), a server idle limit (`SESSION_IDLE_MINUTES`, default 20) and a maximum session length (`SESSION_HOURS`, default 8).
+- **Sign-in page:** new design, and *Forgot password?* opens an email to the administrator (`SUPPORT_EMAIL` or the administrator's Gmail).
+- **Phones:** 16px body text, 16px form fields (no zoom on iPhone), 44px touch targets.
+- **Free hosting:** a sleeping Render service shows a friendly "Starting the server" notice and retries by itself. To keep it awake, set the GitHub repository variable `WUFIX_URL` (Settings → Secrets and variables → Actions → Variables); `.github/workflows/keep-alive.yml` then pings `/api/health` every 10 minutes. An external monitor such as UptimeRobot does the same.

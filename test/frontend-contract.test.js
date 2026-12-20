@@ -25,6 +25,7 @@ before(async () => {
   ({ api } = await import("../public/js/services/api.js"));
   ({ ApiError } = await import("../public/js/services/api-error.js"));
   await makeUser("Administrator", "admin@gmail.com", PASSWORDS.admin, { full_name: "Abebe Tadesse" });
+  await makeUser("Student Services Officer", "officer@gmail.com", PASSWORDS.officer, { full_name: "Selam Mamo" });
   await makeUser("Management", "mgmt@gmail.com", PASSWORDS.mgmt, { full_name: "Hana Worku" });
 });
 after(async () => { globalThis.fetch = realFetch; await app?.stop(); });
@@ -84,7 +85,7 @@ describe("the pages' API layer works against the Node server", () => {
     assert.match(detail.images[0].url, /^\/api\/requests\/\d+\/files\//);
     assert.equal(await api.getRequest(99999), null, "unknown request → null, as the page expects");
 
-    await as("admin@gmail.com", PASSWORDS.admin);
+    await as("officer@gmail.com", PASSWORDS.officer);
     assert.ok((await api.listNotifications()).some((n) => n.type === "request_submitted"));
     await api.assignRequest(requestId, { technician_id: techId, priority: "Urgent" });
     await api.logout();
@@ -105,7 +106,7 @@ describe("the pages' API layer works against the Node server", () => {
     assert.equal((await api.getRequest(requestId)).feedback_submitted, true);
     await assert.rejects(api.addFeedback({ request_id: requestId, rating: "5", comment: "" }), (e) => e.code === "duplicate");
 
-    await as("admin@gmail.com", PASSWORDS.admin);
+    await as("officer@gmail.com", PASSWORDS.officer);
     assert.equal((await api.closeRequest(requestId)).status, "Closed");
   });
 

@@ -13,6 +13,22 @@ export const API_BASE = "/api";
 
 export { ApiError };
 
+const WAKE_RETRIES = 18; // about 90 seconds in total
+const WAKE_WAIT_MS = 5000;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function showWakeNotice() {
+  if (document.getElementById("wakeNotice")) return;
+  const box = document.createElement("div");
+  box.id = "wakeNotice";
+  box.setAttribute("role", "status");
+  box.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span><strong>Starting the server…</strong> It was asleep to save resources. This takes up to a minute; please wait.</span>';
+  document.body.appendChild(box);
+}
+function hideWakeNotice() {
+  document.getElementById("wakeNotice")?.remove();
+}
+
 /** Sent on every call; the server refuses state-changing requests without it (CSRF protection). */
 const CSRF_HEADER = { "X-Requested-With": "WUfix" };
 
@@ -36,11 +52,25 @@ async function http(path, { method = "GET", params, data } = {}) {
   }
 
   let response;
-  try {
-    response = await fetch(endpoint(path, params), options);
-  } catch {
-    throw new ApiError("Cannot reach the server. Check your connection and try again.", { status: 0, code: "network" });
+  // On a free host the server sleeps when nobody visits. The first request then gets the host's own "waking up" page (HTML, or 502/503)
+  // instead of our JSON. We wait and retry with a friendly message instead of showing an error.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      response = await fetch(endpoint(path, params), options);
+    } catch {
+      hideWakeNotice(); // no answer at all = the device is offline: do not make the person wait
+      throw new ApiError("Cannot reach the server. Check your connection and try again.", { status: 0, code: "network" });
+    }
+    const isHostPage = /text\/html/i.test(response.headers.get("content-type") || "") || response.status === 502 || response.status === 503;
+    if (!isHostPage) break;
+    if (attempt >= WAKE_RETRIES) {
+      hideWakeNotice();
+      throw new ApiError("The server is still starting. Please wait a moment and try again.", { status: 503, code: "server_starting" });
+    }
+    showWakeNotice();
+    await sleep(WAKE_WAIT_MS);
   }
+  hideWakeNotice();
   const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     throw new ApiError(body?.error?.message || "The request could not be completed.", { status: response.status, code: body?.error?.code || "error" });
@@ -78,7 +108,7 @@ export const api = {
     http("auth/change-password", { method: "POST", data: { current_password, new_password } }).then((r) => r.user),
 
   /* ---- Users & registrations -------------------------------------------- */
-  /** Public self-registration (Student/Staff). Creates a Pending account; notifies administrators. */
+  /** Public self-registration (students only). Creates a Pending account; notifies administrators. */
   registerUser: (data) => http("users/register", { method: "POST", data }),
 
   /** Administrator only. params: { status, role } */
@@ -86,6 +116,11 @@ export const api = {
   countPendingRegistrations: () => http("users", { params: { status: "Pending", count: 1 } }),
   /** decision: "approve" | "reject" (reason required for reject). */
   reviewRegistration: (id, decision, reason = "") => http(`users/${id}/review`, { method: "PUT", data: { decision, reason } }),
+
+  /** Public: the Gmail address shown as "contact the administrator" on the sign-in page. → { email } */
+  getContact: () => http("auth/contact"),
+  /** Administrator: creates THE Student Services Officer account (only one can exist). data: { full_name, email, password } */
+  createOfficer: (data) => http("users/officer", { method: "POST", data }),
 
   listTechnicians: () => http("users", { params: { role: "Technician", status: "Approved", fields: "basic" } }),
   /** data: { full_name, email, password } — the server hashes the password (bcrypt). */
@@ -100,20 +135,32 @@ export const api = {
   updateProfilePhoto: (file) => http("users/photo", { method: "POST", data: form({}, { photo: file }) }),
 
   /* ---- Maintenance requests --------------------------------------------- */
-  /** The server already limits this to what the caller may see (reporter: own, technician: assigned, admin/management: all). */
+  /** The server already limits this to what the caller may see (student: own or followed, technician: assigned, officer/management: all, administrator: completed only). */
   listRequests: () => http("requests"),
   /** Full request incl. photos (`images`), history and completion proof; null when missing or not allowed. */
   getRequest: (id) => http(`requests/${encodeURIComponent(id)}`).catch(notFoundToNull),
 
-  /** payload: { category, location, priority, description, latitude?, longitude? }, files: File[] (reporter photos) */
-  submitRequest: (payload, files = []) => http("requests", { method: "POST", data: form(payload, { images: files }) }),
+  /** payload: { category, location, priority, description, latitude?, longitude? }, files: File[] (reporter photos), video: File | null (one short video) */
+  submitRequest: (payload, files = [], video = null) => http("requests", { method: "POST", data: form(payload, { images: files, video }) }),
 
-  /** Administrator: { technician_id, priority } → status becomes Assigned; notifies the technician and the reporter. */
+  /** Student: open reports of the same problem at the same place (so the student can follow one instead of filing a copy). */
+  similarRequests: (category, location) => http("requests/similar", { params: { category, location } }),
+  /** Student: "I have the same problem" → follow an existing report. */
+  supportRequest: (id) => http(`requests/${id}/support`, { method: "POST" }),
+  /** Officer: other open reports of the same problem at the same place, and merging a duplicate into the main one. */
+  listSimilarTo: (id) => http(`requests/${id}/similar`),
+  mergeRequest: (id, into_request_id) => http(`requests/${id}/merge`, { method: "PUT", data: { into_request_id } }),
+  /** Officer: refuse a request that cannot be handled (the student sees the reason). */
+  rejectRequest: (id, reason) => http(`requests/${id}/reject`, { method: "PUT", data: { reason } }),
+  /** Technician: the problem is beyond what they can fix → "Under Review"; the officer and the student are notified. */
+  escalateRequest: (id, reason) => http(`requests/${id}/escalate`, { method: "POST", data: { reason } }),
+
+  /** Student Services Officer: { technician_id, priority } → status becomes Assigned; notifies the technician and the reporter. */
   assignRequest: (id, data) => http(`requests/${id}/assign`, { method: "PUT", data }),
 
   /** Technician: data { status: "In Progress" | "Resolved", resolution_notes }, optional proof photo. Resolved notifies the reporter. */
-  updateRequestResolution: (id, data, proofFile = null) =>
-    http(`requests/${id}/resolution`, { method: "POST", data: form(data, { resolution_proof: proofFile }) }),
+  updateRequestResolution: (id, data, proofFile = null, proofVideo = null) =>
+    http(`requests/${id}/resolution`, { method: "POST", data: form(data, { resolution_proof: proofFile, resolution_video: proofVideo }) }),
 
   closeRequest: (id) => http(`requests/${id}/close`, { method: "PUT" }),
   addFeedback: (data) => http("feedback", { method: "POST", data }),

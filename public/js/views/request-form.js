@@ -51,6 +51,8 @@ export async function newRequestForm() {
           </select>
         </div>
 
+        <div class="col-12" id="similarBox" hidden></div>
+
         <div class="col-12">
           <label class="form-label" for="reqDescription">Problem description *</label>
           <textarea class="form-control" id="reqDescription" name="description" rows="5" maxlength="${LIMITS.maxDescription}" required
@@ -69,6 +71,13 @@ export async function newRequestForm() {
             </label>
           </div>
           <div id="imagePreviews" class="mt-3"></div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" for="videoFile">Attach a short video (optional)</label>
+          <p class="small muted">One video, up to 12 MB (about 10 seconds): MP4, MOV or WEBM. It helps the technician understand the problem.</p>
+          <input class="form-control" type="file" id="videoFile" accept="video/mp4,video/quicktime,video/webm" capture="environment">
+          <div id="videoPreview" class="small mt-2"></div>
         </div>
 
         <div class="col-12 d-flex flex-wrap justify-content-end gap-2">

@@ -17,7 +17,7 @@ before(async () => {
   app = await startServer();
   await makeUser("Administrator", "admin@gmail.com", PASSWORDS.admin, { full_name: "Abebe Tadesse" });
   await makeUser("Technician", "tech@gmail.com", PASSWORDS.tech, { full_name: "Samuel Gemechu" });
-  await makeUser("Staff", "staff@gmail.com", PASSWORDS.staff, { full_name: "Tigist Alemu" });
+  await makeUser("Management", "staff@gmail.com", PASSWORDS.staff, { full_name: "Tigist Alemu" });
   admin = (await signIn("admin@gmail.com", PASSWORDS.admin)).c;
 });
 after(async () => app?.stop());
@@ -27,7 +27,7 @@ describe("password hashing", () => {
     const fresh = await User.findOne({ email: "admin@gmail.com" }).select("+password_hash");
     assert.match(fresh.password_hash, /^scrypt\$32768\$8\$1\$/);
 
-    const legacy = await makeUser("Staff", "legacy@gmail.com", "Legacy@Pass1", { full_name: "Old Hash" });
+    const legacy = await makeUser("Student", "legacy@gmail.com", "Legacy@Pass1", { full_name: "Old Hash" });
     await User.updateOne({ user_id: legacy.user_id }, { $set: { password_hash: bcrypt.hashSync("Legacy@Pass1", 8) } });
     assert.equal((await signIn("legacy@gmail.com", "Wrong@Pass123")).r.status, 401);
     assert.equal((await signIn("legacy@gmail.com", "Legacy@Pass1")).r.status, 200, "old hashes keep working");
@@ -203,7 +203,7 @@ describe("deleting students and technicians", () => {
     assert.equal((await Request.findOne({ request_id: r.request_id })).technician, "Samuel Gemechu", "finished work keeps the technician's name");
   });
 
-  it("only students and technicians can be deleted, and only by an administrator", async () => {
+  it("only students, technicians and the officer can be deleted, and only by an administrator", async () => {
     const staff = await User.findOne({ email: "staff@gmail.com" });
     const adminRow = await User.findOne({ email: "admin@gmail.com" });
     assert.equal((await admin.del(`/api/users/${staff.user_id}`)).status, 404);

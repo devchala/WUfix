@@ -9,7 +9,7 @@ import { text } from "../utils/validators.js";
 const router = Router();
 
 /** POST /api/feedback  { request_id, rating, comment } — the reporter, once per resolved/closed request. */
-router.post("/", requireUser("Student", "Staff"), async (req, res) => {
+router.post("/", requireUser("Student"), async (req, res) => {
   const user = req.user;
   const requestId = Number(req.body?.request_id);
   const request = Number.isSafeInteger(requestId) ? await Request.findOne({ request_id: requestId }).lean() : null;
