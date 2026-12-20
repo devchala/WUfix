@@ -174,15 +174,15 @@
 /* ---- Responsive dashboard / activity tweaks --------------------------- */
 @media (max-width: 575px) {
   .stat-value { font-size: clamp(1.15rem, 5vw, 1.4rem); }
-  .stat-label { font-size: clamp(0.68rem, 2.8vw, 0.78rem); }
+  .stat-label { font-size: 0.85rem; }
   .card-header { padding: 0.8rem 0.9rem; }
   .dashboard-stat-card { min-height: 100px; gap: 0.55rem; padding: 0.85rem; }
   .dashboard-stat-card .stat-icon { width: 38px; height: 38px; flex-basis: 38px; font-size: 1rem; }
   .dashboard-stat-card .stat-value { font-size: 1.25rem; }
-  .dashboard-stat-card .stat-label { font-size: 0.7rem; }
+  .dashboard-stat-card .stat-label { font-size: 0.85rem; }
   .dashboard-stat-arrow { font-size: 0.8rem; }
-  .activity-item { gap: 0.55rem; padding: 0.75rem 0.15rem; font-size: 0.82rem; }
-  .activity-item .status { font-size: 0.62rem; }
+  .activity-item { gap: 0.55rem; padding: 0.75rem 0.15rem; font-size: 0.95rem; }
+  .activity-item .status { font-size: 0.75rem; }
   .activity-filter { max-width: 125px; font-size: 0.72rem; }
 }
 
@@ -288,3 +288,20 @@ tr.row-leaving td { opacity: 0; background: #e8f7ed; transition: opacity 0.28s e
 }
 @keyframes welcome-wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
 @media (max-width: 575px) { .welcome-action, .welcome-btn { width: 100%; } }
+/* ---- Same problem, same place: similar reports ----------------------------- */
+.similar-box { border: 1px solid #f0d9a0; background: #fffaf0; border-radius: 12px; padding: 0.9rem 1rem; }
+.similar-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0; border-top: 1px dashed #ecd9a8; }
+.similar-item:first-of-type { border-top: 0; }
+.similar-item > div { min-width: 0; flex: 1 1 14rem; overflow-wrap: anywhere; }
+
+/* ---- Video proof ------------------------------------------------------------ */
+.video-box { margin: 0 0 0.75rem; }
+.video-box video { width: 100%; max-height: 420px; border-radius: 12px; background: #0e1626; display: block; }
+
+/* ---- "The server is waking up" notice (free hosting sleeps when idle) ---------- */
+#wakeNotice {
+  position: fixed; z-index: 2000; left: 50%; bottom: 1.25rem; transform: translateX(-50%); width: min(94vw, 460px);
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1.1rem; border-radius: 14px;
+  background: #17233c; color: #fff; box-shadow: 0 14px 40px rgba(10, 20, 45, 0.35); font-size: 0.95rem; line-height: 1.4;
+}
+@media (max-width: 767px) { #wakeNotice { transform: none; width: auto; } }

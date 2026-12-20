@@ -104,10 +104,10 @@
 }
 @media (max-width: 575px) {
   .topbar { height: 64px; }
-  .topbar .fw-bold { font-size: clamp(0.85rem, 3.5vw, 1rem); }
-  .topbar .small { font-size: clamp(0.7rem, 2.8vw, 0.82rem) !important; }
+  .topbar .fw-bold { font-size: 1rem; }
+  .topbar .small { font-size: 0.85rem !important; }
   .page-content { padding: 1rem; }
   .page-heading { flex-direction: column; }
-  .page-heading h1 { font-size: clamp(1.25rem, 6vw, 1.55rem); }
-  .side-link { font-size: clamp(0.82rem, 3.2vw, 0.9rem); }
+  .page-heading h1 { font-size: 1.5rem; }
+  .side-link { font-size: 1rem; padding: 0.8rem 0.85rem; }
 }
