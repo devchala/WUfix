@@ -22,12 +22,9 @@ let query = "";
 let page = 1;
 
 /** Called by the page before it renders; keeps the search words and page number when the list is refreshed. */
-export function initStudentList(list, requests) {
+export function initStudentList(list) {
   students = [...list].sort((a, b) => b.user_id - a.user_id); // newest first, so a student you just added is on the first page
-  openByStudent = new Map();
-  for (const r of requests) {
-    if (!FINISHED_STATUSES.includes(r.status)) openByStudent.set(r.reporter_id, (openByStudent.get(r.reporter_id) || 0) + 1);
-  }
+  openByStudent = new Map(students.map((s) => [s.user_id, s.open_filed || 0])); // counted by the server
 }
 
 const matches = (s, words) => {

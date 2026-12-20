@@ -1,5 +1,5 @@
 import { api } from "../services/api.js";
-import { PRIORITIES, REQUEST_STATUSES, isReporter } from "../config/constants.js";
+import { OFFICER_ROLE, PRIORITIES, REQUEST_STATUSES, isReporter } from "../config/constants.js";
 import { dataTable, empty, optionList, pageHeading, requestRows } from "../components/ui-parts.js";
 import { esc } from "../utils/dom.js";
 import { formatDateTime } from "../utils/format.js";
@@ -23,19 +23,21 @@ const draftCard = (draft) => `
 
 export async function requestsView(user) {
   const reporter = isReporter(user.role);
-  const wide = user.role === "Administrator" || user.role === "Management";
+  const wide = user.role === "Administrator" || user.role === "Management" || user.role === OFFICER_ROLE;
   const [all, draft] = await Promise.all([api.listRequests(), reporter ? api.getDraft() : null]);
 
-  const items = wide ? all
-    : user.role === "Technician" ? all.filter((r) => r.technician_id === user.user_id)
-    : all.filter((r) => r.reporter_id === user.user_id);
+  // The server already limits the list to what this person may see (a student also gets the reports they follow).
+  const items = user.role === "Technician" ? all.filter((r) => r.technician_id === user.user_id) : all;
 
   const title = reporter ? "My Requests"
     : user.role === "Technician" ? "My Assigned Requests"
     : user.role === "Management" ? "Maintenance Reports"
+    : user.role === "Administrator" ? "Completed Reports"
     : "All Maintenance Requests";
 
-  const action = reporter ? `<button class="btn btn-primary" data-action="new-request">New Request</button>` : "";
+  const action = reporter ? `<button class="btn btn-primary" data-action="new-request">New Request</button>`
+    : user.role === "Administrator" ? `<button class="btn btn-outline-primary" data-action="export-reports"><i class="bi bi-download me-1"></i>Download backup (CSV)</button>`
+    : "";
 
   return `
     ${pageHeading(title, "", action)}
@@ -50,7 +52,7 @@ export async function requestsView(user) {
     </div>
     <div id="requestsTable">
       ${items.length
-        ? dataTable(["Reference", ...(wide ? ["Submitted by"] : []), "Category", "Location", "Priority", "Status", "Technician", ""], requestRows(items, { showReporter: wide, showPhotos: user.role !== "Management" }))
+        ? dataTable(["Reference", ...(wide ? ["Submitted by"] : []), "Category", "Location", "Priority", "Status", "Technician", ""], requestRows(items, { showReporter: wide, showPhotos: user.role !== "Management" && user.role !== "Administrator" }))
         : empty("bi-inbox", "No matching requests", "Try changing your filters or submit a new request.")}
       <div id="requestsNoMatch" hidden>${empty("bi-search", "No matching requests", "Try changing your search or filters.")}</div>
     </div>`;

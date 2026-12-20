@@ -1,5 +1,5 @@
 import { api } from "../services/api.js";
-import { REQUEST_STATUSES, isReporter } from "../config/constants.js";
+import { OFFICER_ROLE, REQUEST_STATUSES, isReporter } from "../config/constants.js";
 import { dashboardStatCard, dataTable, empty, optionList, requestRows, statusBadge } from "../components/ui-parts.js";
 import { welcomeBanner } from "../components/welcome.js";
 import { esc } from "../utils/dom.js";
@@ -14,11 +14,8 @@ export async function dashboard(user) {
   const isTech = user.role === "Technician";
   const isMgmt = user.role === "Management";
 
-  const shown = isAdmin || isMgmt
-    ? requests
-    : isTech
-      ? requests.filter((r) => r.technician_id === user.user_id)
-      : requests.filter((r) => r.reporter_id === user.user_id);
+  // The server already limits the list to what this person may see (administrator: completed work only; a student also gets followed reports).
+  const shown = isTech ? requests.filter((r) => r.technician_id === user.user_id) : requests;
 
   const heading = isAdmin ? "Administrator Dashboard"
     : isTech ? "Technician Dashboard"
@@ -46,16 +43,21 @@ export async function dashboard(user) {
       <i class="bi bi-chevron-right ms-2"></i>
     </button>`).join("");
 
-  const showReporter = isAdmin || isMgmt;
+  const showReporter = isAdmin || isMgmt || user.role === OFFICER_ROLE;
 
   return `
     ${welcomeBanner(user, heading, intro, newRequestButton)}
 
     <div class="row g-3 mb-4">
-      ${dashboardStatCard("Total requests", shown.length, "bi-clipboard2-check", "primary")}
-      ${dashboardStatCard("In progress", count("In Progress"), "bi-tools", "success", "In Progress")}
-      ${dashboardStatCard("Awaiting review", count("Submitted", "Under Review"), "bi-hourglass-split", "warning", "Submitted|Under Review")}
-      ${dashboardStatCard("Resolved", count("Resolved", "Closed"), "bi-check2-circle", "info", "Resolved|Closed")}
+      ${isAdmin ? `
+        ${dashboardStatCard("Completed reports", shown.length, "bi-clipboard2-check", "primary")}
+        ${dashboardStatCard("Resolved", count("Resolved"), "bi-tools", "success", "Resolved")}
+        ${dashboardStatCard("Closed", count("Closed"), "bi-check2-circle", "info", "Closed")}
+        ${dashboardStatCard("Registrations waiting", pending, "bi-person-exclamation", "warning")}` : `
+        ${dashboardStatCard("Total requests", shown.length, "bi-clipboard2-check", "primary")}
+        ${dashboardStatCard("In progress", count("In Progress"), "bi-tools", "success", "In Progress")}
+        ${dashboardStatCard("Awaiting review", count("Submitted", "Under Review"), "bi-hourglass-split", "warning", "Submitted|Under Review")}
+        ${dashboardStatCard("Resolved", count("Resolved", "Closed"), "bi-check2-circle", "info", "Resolved|Closed")}`}
     </div>
 
     ${pending ? `<div class="review-banner mb-3" role="status">
@@ -83,13 +85,13 @@ export async function dashboard(user) {
 
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <div class="fw-bold">Recent maintenance requests</div>
+        <div class="fw-bold">${isAdmin ? "Recent completed reports" : "Recent maintenance requests"}</div>
         <button class="btn btn-sm btn-outline-primary" data-page="requests">View all</button>
       </div>
       ${shown.length
         ? dataTable(
             ["Reference", ...(showReporter ? ["Submitted by"] : []), "Category", "Location", "Priority", "Status", "Technician", ""],
-            requestRows(shown.slice(0, 6), { showReporter, showPhotos: !isMgmt }),
+            requestRows(shown.slice(0, 6), { showReporter, showPhotos: !isMgmt && !isAdmin }),
           )
         : empty("bi-inbox", "No requests yet", "New maintenance requests will appear here.")}
     </div>`;

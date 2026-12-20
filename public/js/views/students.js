@@ -54,10 +54,10 @@ const form = (departments) => `
   </form>`;
 
 export async function studentsView() {
-  const [users, requests, reference] = await Promise.all([api.listUsers({ role: "Student" }), api.listRequests(), api.getReferenceData()]);
+  const [users, reference] = await Promise.all([api.listUsers({ role: "Student" }), api.getReferenceData()]);
   // Pending registrations are reviewed on the Registration Review page, so they are not listed here.
   const students = users.filter((u) => u.account_status !== "Pending");
-  initStudentList(students, requests);
+  initStudentList(students);
 
   const active = students.filter((s) => s.account_status === "Approved").length;
   const suspended = students.filter((s) => s.account_status === "Suspended").length;

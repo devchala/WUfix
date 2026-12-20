@@ -7,9 +7,10 @@ import { approveUser, rejectUser } from "../features/admin/registrations.js";
 import {
   markAllNotificationsRead, markNotificationRead, openNotification, setNotificationFilter,
 } from "../features/notifications/notifications.js";
+import { exportReports } from "../features/requests/export-csv.js";
 import { askLogout } from "../features/public/logout.js";
 import { deleteDraft, guardUnsaved, saveCurrentDraft } from "../features/requests/draft.js";
-import { assignRequest, closeRequest, openFeedback, technicianUpdate, viewImage } from "../features/requests/request-actions.js";
+import { assignRequest, closeRequest, escalateRequest, mergeRequest, openFeedback, rejectRequest, supportRequest, technicianUpdate, viewImage } from "../features/requests/request-actions.js";
 import { render, showRequestDetail } from "./router.js";
 
 export const actions = {
@@ -23,6 +24,11 @@ export const actions = {
   "reject-user": rejectUser,
   "assign-request": assignRequest,
   "close-request": closeRequest,
+  "export-reports": exportReports,
+  "reject-request": rejectRequest,
+  "escalate-request": escalateRequest,
+  "merge-request": mergeRequest,
+  "support-request": supportRequest,
   "tech-update": technicianUpdate,
   feedback: openFeedback,
   "view-image": viewImage,
