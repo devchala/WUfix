@@ -1,0 +1,18 @@
+# Keeps the free Render service awake so visitors do not meet the "service waking up" page.
+# Setup (once): GitHub repository -> Settings -> Secrets and variables -> Actions -> Variables -> New variable
+#   Name: WUFIX_URL     Value: https://wufix.onrender.com   (your Render address, no trailing slash)
+name: Keep Render awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (Render free sleeps after 15 minutes without visitors)
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the health endpoint
+        env:
+          WUFIX_URL: ${{ vars.WUFIX_URL }}
+        run: |
+          if [ -z "$WUFIX_URL" ]; then echo "Set the repository variable WUFIX_URL first."; exit 0; fi
+          curl -fsS --max-time 120 --retry 3 --retry-delay 20 "$WUFIX_URL/api/health" || echo "Server did not answer yet (it may be waking up)."
