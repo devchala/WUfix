@@ -4,11 +4,13 @@ import { render, showRequestDetail } from "../../core/router.js";
 import { initVisibilityRefresh, refreshBadges } from "../../core/shell.js";
 import { session } from "../../core/state.js";
 import { $, $$ } from "../../utils/dom.js";
+import { initAudioUnlock } from "../../utils/beep.js";
 import { toast } from "../../utils/ui.js";
 
 /** Called once at start-up. */
 export function initNotifications() {
   initVisibilityRefresh();
+  initAudioUnlock();
   // A new notification arrived while the notifications page is open: show it without a manual refresh.
   document.addEventListener("wufix:notifications-changed", () => {
     if (session.user && session.page === "notifications") render("notifications");

@@ -1,6 +1,8 @@
 /** Authenticated workspace shell: sidebar, top bar, notification badges and polling. */
 import { avatarMarkup } from "../components/avatar.js";
 import { NOTIFICATION_POLL_MS } from "../config/constants.js";
+import { beepOnce } from "../utils/beep.js";
+import { startIdleGuard } from "../features/shared/idle-guard.js";
 import { roleMenus } from "../config/role-menus.js";
 import { api } from "../services/api.js";
 import { session } from "./state.js";
@@ -35,6 +37,7 @@ export async function ensureShell() {
     });
     $("#sidebar").dataset.identity = identity;
     startNotificationPolling();
+    startIdleGuard();
   }
   setActiveNav(session.page);
 }
@@ -84,6 +87,7 @@ export async function refreshBadges({ announce = false } = {}) {
     if (announce && knownIds) {
       const fresh = unread.filter((n) => !knownIds.has(n.notification_id));
       if (fresh.length) {
+        beepOnce(); // one 1-second beep per arrival, whatever the role
         toast(fresh.length === 1 ? fresh[0].message : `You have ${fresh.length} new notifications.`, "info");
         document.dispatchEvent(new CustomEvent("wufix:notifications-changed"));
       }
