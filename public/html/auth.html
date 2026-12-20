@@ -18,6 +18,11 @@
         <div class="mt-5">
           <span class="badge rounded-pill bg-light text-primary mb-3">WALLAGA UNIVERSITY</span>
           <h1>Better campus services start with a better way to report.</h1>
+          <ul class="auth-points list-unstyled">
+            <li><i class="bi bi-camera"></i><span>Report with a photo or a short video</span></li>
+            <li><i class="bi bi-bell"></i><span>Follow every step, with instant alerts</span></li>
+            <li><i class="bi bi-shield-lock"></i><span>Private, role-based and secure</span></li>
+          </ul>
         </div>
       </div>
       <div class="small text-white-50">WUfix · Campus Maintenance and Service Request Management System</div>
@@ -36,7 +41,7 @@
       <span class="brand-text"><b class="brand-word">WU<span>fix</span></b></span>
     </a>
     <h2 class="fw-bold">Welcome back</h2>
-    <p class="muted mb-0">Sign in with the Gmail and password of your WUfix account.</p>
+    <p class="muted mb-0">Sign in to report and follow campus maintenance.</p>
   </div>
 
   <div id="loginAlert" class="alert login-alert d-flex gap-2 align-items-start" role="alert" aria-live="assertive" hidden>
@@ -47,12 +52,19 @@
   <form id="loginForm" class="vstack gap-3" novalidate>
     <div>
       <label class="form-label" for="loginEmail">Gmail</label>
-      <input class="form-control" id="loginEmail" type="email" name="email" required inputmode="email"
-             autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com" />
+      <div class="input-group field-icon">
+        <span class="input-group-text" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+        <input class="form-control" id="loginEmail" type="email" name="email" required inputmode="email"
+               autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com" />
+      </div>
     </div>
     <div>
-      <label class="form-label" for="loginPassword">Password</label>
-      <div class="input-group password-group">
+      <div class="d-flex justify-content-between align-items-baseline">
+        <label class="form-label" for="loginPassword">Password</label>
+        <a class="forgot-link" id="forgotLinkTop" href="#" data-forgot>Forgot password?</a>
+      </div>
+      <div class="input-group password-group field-icon">
+        <span class="input-group-text" aria-hidden="true"><i class="bi bi-lock"></i></span>
         <input class="form-control" id="loginPassword" type="password" name="password" required maxlength="15"
                autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Your password" />
         <button type="button" class="btn btn-outline-secondary" data-toggle-password="#loginPassword" aria-label="Show password" aria-pressed="false">
@@ -63,8 +75,12 @@
     <button class="btn btn-primary btn-lg w-100" id="loginSubmit" type="submit">
       <span class="btn-label">Sign in</span><i class="bi bi-arrow-right ms-1 btn-arrow"></i>
     </button>
-    <div class="small muted text-center">Forgot your password? Please contact the administrator.</div>
+    <div class="forgot-box" id="forgotBox">
+      <i class="bi bi-envelope" aria-hidden="true"></i>
+      <div class="small">Forgot your password? <a href="#" id="forgotLink" data-forgot><strong>Contact the administrator</strong></a> by email and ask for a reset.</div>
+    </div>
   </form>
+  <p class="auth-secure small muted text-center mt-3 mb-0"><i class="bi bi-shield-lock me-1"></i>For your security you are signed out automatically when you are inactive.</p>
 
 
   <div class="text-center mt-4 small">
@@ -129,17 +145,11 @@
       <img class="uni-logo" src="assets/img/wallaga-university-logo-128.png" width="42" height="42" alt="" decoding="async" />
       <span class="brand-text"><b class="brand-word">WU<span>fix</span></b></span>
     </a>
-    <h2 class="fw-bold">Create an account</h2>
+    <h2 class="fw-bold">Create a student account</h2>
     <p class="muted mb-0">Register using your personal Gmail. Your account requires administrator approval.</p>
   </div>
   <form id="registerForm" class="vstack gap-3" novalidate>
-    <div>
-      <label class="form-label" for="registerRole">Account type *</label>
-      <select class="form-select" name="role" id="registerRole" required>
-        <option value="Student">Student</option>
-        <option value="Staff">Staff</option>
-      </select>
-    </div>
+    <input type="hidden" name="role" id="registerRole" value="Student" />
 
     <div class="row g-2">
       <div class="col-md-4">

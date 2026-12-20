@@ -105,6 +105,19 @@
 .auth-card [data-auth] { font-weight: 700; text-decoration: none; }
 .auth-card [data-auth]:hover { text-decoration: underline; }
 
+/* ---- Sign-in polish ------------------------------------------------------ */
+.auth-points { margin: 1.6rem 0 0; display: grid; gap: 0.7rem; max-width: 460px; }
+.auth-points li { display: flex; align-items: center; gap: 0.75rem; color: rgba(255, 255, 255, 0.92); font-weight: 600; }
+.auth-points .bi { width: 2.3rem; height: 2.3rem; flex: none; display: grid; place-items: center; border-radius: 11px; background: rgba(255, 255, 255, 0.14); font-size: 1.05rem; }
+.field-icon .input-group-text { background: #f6f8fc; border-color: #dfe5ef; color: #6b7a93; min-width: 46px; justify-content: center; }
+.field-icon .form-control { border-left: 0; }
+.field-icon:focus-within .input-group-text { color: var(--wf-primary); border-color: var(--wf-primary); }
+.forgot-link { font-size: 0.82rem; font-weight: 700; text-decoration: none; }
+.forgot-link:hover { text-decoration: underline; }
+.forgot-box { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.8rem 0.95rem; border: 1px dashed #cdd9ee; border-radius: 12px; background: #f7faff; color: #4b5b75; }
+.forgot-box .bi { font-size: 1.25rem; color: var(--wf-primary); margin-top: 0.05rem; }
+.auth-secure { line-height: 1.5; }
+
 /* ---- Sign-in alert, password fields ------------------------------------ */
 .login-alert { border-radius: 11px; font-size: 0.88rem; margin-bottom: 1rem; }
 .password-group .btn { border-color: #dfe5ef; color: #5d6a7d; min-width: 46px; }

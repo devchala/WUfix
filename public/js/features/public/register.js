@@ -92,7 +92,6 @@ async function submitRegistration(event) {
 
   try {
     // The server checks duplicates, hashes the password and notifies the administrators.
-    // Staff accounts carry no student fields, even if they were typed before switching the account type.
     await api.registerUser({
       role: data.role,
       first_name: data.first_name,

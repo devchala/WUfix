@@ -1,9 +1,10 @@
 /**
- * Sign in with Gmail + password. Every role (Student, Staff, Administrator, Technician, Management) uses this form.
+ * Sign in with Gmail + password. Every role (Student, Student Services Officer, Administrator, Technician, Management) uses this form.
  */
 import { render, showPasswordChange } from "../../core/router.js";
 import { refreshBadges } from "../../core/shell.js";
 import { session } from "../../core/state.js";
+import { api } from "../../services/api.js";
 import { auth } from "../../services/auth.js";
 import { $, $$, esc } from "../../utils/dom.js";
 import { toast } from "../../utils/ui.js";
@@ -63,10 +64,34 @@ async function submitLogin(event) {
   if (unread) toast(`You have ${unread} unread notification${unread > 1 ? "s" : ""}.`, "info");
 }
 
+/** "Forgot password?" opens the person's mail app with a ready message to the administrator (address from the server). */
+async function wireForgotPassword(form) {
+  const links = $$("[data-forgot]");
+  let admin = "";
+  try {
+    admin = (await api.getContact()).email || "";
+  } catch {
+    admin = "";
+  }
+  const build = () => {
+    const mine = form.elements.email.value.trim();
+    const body = `Hello Administrator,\n\nI forgot my WUfix password. Please reset it for me.\n\nMy Gmail: ${mine || "(write your Gmail here)"}\nMy name: \n\nThank you.`;
+    return `mailto:${admin}?subject=${encodeURIComponent("WUfix password reset request")}&body=${encodeURIComponent(body)}`;
+  };
+  if (!admin) { // no address known: keep the plain instruction, hide the links
+    links.forEach((a) => a.replaceWith(Object.assign(document.createElement("span"), { textContent: a.textContent })));
+    return;
+  }
+  const update = () => links.forEach((a) => { a.href = build(); });
+  update();
+  form.elements.email.addEventListener("input", update);
+}
+
 export function wireLoginForm() {
   const form = $("#loginForm");
   if (!form) return;
   form.addEventListener("submit", submitLogin);
   form.addEventListener("input", clearLoginAlert);
+  wireForgotPassword(form);
   if (matchMedia("(pointer: fine)").matches) form.elements.email.focus(); // avoid popping the keyboard on phones
 }
