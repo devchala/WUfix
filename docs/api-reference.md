@@ -93,3 +93,15 @@ A failure while creating notifications is logged and never makes the main action
 ## Concurrency
 `review`, `assign`, `resolution` and `close` update with a condition on the state they read (status / technician). If another person changed the request in the meantime the
 answer is `409 conflict` ("changed by someone else, reload"). MongoDB transactions are **not** used, so a standalone MongoDB works (transactions need a replica set).
+## Version 1.1 additions
+| Endpoint | Who | Purpose |
+|---|---|---|
+| `GET /auth/contact` | public | `{ email }` shown as "contact the administrator" |
+| `POST /users/officer` | Administrator | creates THE Student Services Officer (409 `officer_exists` when one exists) |
+| `GET /requests/similar?category=&location=` | Student | open reports of the same problem at the same place |
+| `POST /requests/:id/support` | Student | follow an existing report ("same problem") |
+| `GET /requests/:id/similar` | Officer | look-alike open reports |
+| `PUT /requests/:id/merge {into_request_id}` | Officer | closes a duplicate; its students follow the main report |
+| `PUT /requests/:id/reject {reason}` | Officer | rejects a request; the student reads the reason |
+| `POST /requests/:id/escalate {reason}` | Assigned technician | status "Under Review"; officer and student notified |
+Assign, close and priority changes are now **Officer** actions. `GET /requests`: student = own + followed, officer/management = all, administrator = completed only (never media). Uploads accept `video` (report) and `resolution_video` (proof) next to the photos; media is served with HTTP Range support.

@@ -20,6 +20,10 @@ services:
         value: "1"
       - key: COOKIE_SECURE
         value: auto
+      - key: SESSION_IDLE_MINUTES    # idle sign-out of the session cookie
+        value: "20"
+      - key: SUPPORT_EMAIL           # optional: where "Forgot password?" writes to (default: the administrator)
+        sync: false
       - key: MONGODB_URI             # your MongoDB Atlas connection string (database name wufix)
         sync: false
       - key: ADMIN_NAME              # first administrator (created only when none exists)
